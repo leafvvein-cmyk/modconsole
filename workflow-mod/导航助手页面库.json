@@ -1,0 +1,364 @@
+{
+  "pages": [
+    {
+      "page_code": "visual_a_figure",
+      "name": "一张图",
+      "route": "https://hngb.e-farmer.cn/visual/a-figure",
+      "aliases": ["首页大屏", "一张图总览", "总览大屏"],
+      "module": "visual",
+      "description": "平台整体可视化总览页面。"
+    },
+    {
+      "page_code": "project_time_nodes",
+      "name": "时间节点管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/timeNodes",
+      "aliases": ["时间节点", "节点管理", "节点时间管理"],
+      "module": "project",
+      "description": "包含项目的时间管理节点。"
+    },
+    {
+      "page_code": "project_relay_task",
+      "name": "建设任务管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/relayTask",
+      "aliases": ["建设任务", "任务管理", "任务下达"],
+      "module": "project",
+      "description": "建设任务下达、导入导出建设任务数据等。"
+    },
+    {
+      "page_code": "project_approve_project",
+      "name": "项目管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/approveProject",
+      "aliases": ["项目审批", "项目列表", "项目台账"],
+      "module": "project",
+      "description": "项目管理及数据导出。"
+    },
+    {
+      "page_code": "project_bids",
+      "name": "招投标管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/bids",
+      "aliases": ["招投标", "投标管理", "招标管理"],
+      "module": "project",
+      "description": "包括设计单位、施工单位、监理单位、勘测单位及数据导出。"
+    },
+    {
+      "page_code": "project_engineering_design",
+      "name": "工程设计管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/engineeringDesign",
+      "aliases": ["工程设计", "设计管理", "设计页面"],
+      "module": "project",
+      "description": "工程设计管理及数据导出。"
+    },
+    {
+      "page_code": "project_section",
+      "name": "标段管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/section",
+      "aliases": ["标段", "标段信息", "标段列表"],
+      "module": "project",
+      "description": "项目标段管理页面。"
+    },
+    {
+      "page_code": "project_unit_info",
+      "name": "单位信息管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/section",
+      "aliases": ["单位管理", "单位信息", "参建单位"],
+      "module": "project",
+      "description": "单位信息管理页面，原始资料中该页面路由与标段管理相同。"
+    },
+    {
+      "page_code": "project_unit_personnel",
+      "name": "单位人员管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/units/unit",
+      "aliases": ["单位人员", "人员管理", "人员信息"],
+      "module": "project",
+      "description": "单位人员管理页面。"
+    },
+    {
+      "page_code": "project_spotcheck_group",
+      "name": "抽查组管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/units/personnel",
+      "aliases": ["抽查组", "抽查组信息", "抽查组人员"],
+      "module": "project",
+      "description": "包含抽查组信息查看和人员录入。"
+    },
+    {
+      "page_code": "project_expert_database",
+      "name": "专家库管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/project/expertDatabase",
+      "aliases": ["专家库", "专家管理", "专家数据库"],
+      "module": "project",
+      "description": "专家库管理页面。原始资料同时出现 specialist 与 expertDatabase 路径。"
+    },
+    {
+      "page_code": "build_provincial_spot_check",
+      "name": "省级抽查管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/build/ProvincialSpotCheck",
+      "aliases": ["省级抽查", "抽查管理", "抽查页面"],
+      "module": "build",
+      "description": "建设管理模块中的省级抽查管理页面。"
+    },
+    {
+      "page_code": "build_work_supervisor",
+      "name": "工作督导管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/build/WorkSupervisor",
+      "aliases": ["工作督导", "督导管理", "督导页面"],
+      "module": "build",
+      "description": "建设管理模块中的工作督导管理页面。"
+    },
+    {
+      "page_code": "build_supervision_performance",
+      "name": "监理履职管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/build/SupervisionPerformance",
+      "aliases": ["监理履职", "履职管理", "监理管理"],
+      "module": "build",
+      "description": "建设管理模块中的监理履职管理页面。"
+    },
+    {
+      "page_code": "build_construction_progress",
+      "name": "施工进度管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/build/constructionProgress",
+      "aliases": ["施工进度", "进度管理", "施工进度页面"],
+      "module": "build",
+      "description": "建设管理模块中的施工进度管理页面。"
+    },
+    {
+      "page_code": "build_log_management",
+      "name": "监理施工日志",
+      "route": "https://hngb.e-farmer.cn/stageDoor/build/logManagement",
+      "aliases": ["施工日志", "监理日志", "日志管理"],
+      "module": "build",
+      "description": "建设管理模块中的监理施工日志页面。"
+    },
+    {
+      "page_code": "build_calendar",
+      "name": "打卡日历",
+      "route": "https://hngb.e-farmer.cn/stageDoor/build/calendar",
+      "aliases": ["日历", "打卡管理", "打卡日历页面"],
+      "module": "build",
+      "description": "建设管理模块中的打卡日历页面。"
+    },
+    {
+      "page_code": "build_design_change_record",
+      "name": "设计变更列表",
+      "route": "https://hngb.e-farmer.cn/stageDoor/build/DesignChangeRecord",
+      "aliases": ["设计变更", "变更列表", "设计变更记录"],
+      "module": "build",
+      "description": "建设管理模块中的设计变更列表页面。"
+    },
+    {
+      "page_code": "after_after_building",
+      "name": "建设一张图",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/after-visual/after-building",
+      "aliases": ["建后一张图", "建设总览", "建后总览"],
+      "module": "afterConstruction",
+      "description": "建后管护首页中的建设一张图页面。"
+    },
+    {
+      "page_code": "after_data_preview",
+      "name": "数据概览",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/after-visual/data-preview",
+      "aliases": ["概览", "数据预览", "预览"],
+      "module": "afterConstruction",
+      "description": "建后管护首页中的数据概览页面。"
+    },
+    {
+      "page_code": "after_visual_construction",
+      "name": "设备设施",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/after-visual/construction",
+      "aliases": ["设施预览", "设备预览", "设备设施预览"],
+      "module": "afterConstruction",
+      "description": "建后管护首页中的设备设施页面。"
+    },
+    {
+      "page_code": "after_pattern_spot",
+      "name": "图斑分布",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/after-visual/patternSpot",
+      "aliases": ["图斑", "图斑分布图", "图斑页面"],
+      "module": "afterConstruction",
+      "description": "建后管护首页中的图斑分布页面。"
+    },
+    {
+      "page_code": "after_feedback_type",
+      "name": "巡田问题分类",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/patrol/feedbackType",
+      "aliases": ["问题分类", "巡田分类", "反馈类型"],
+      "module": "afterConstruction",
+      "description": "基础信息中的巡田问题分类页面。"
+    },
+    {
+      "page_code": "after_patrol_area",
+      "name": "巡田片区管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/patrol/patrolArea",
+      "aliases": ["片区管理", "巡田片区", "巡查片区"],
+      "module": "afterConstruction",
+      "description": "基础信息中的巡田片区管理页面。"
+    },
+    {
+      "page_code": "after_patrol_record",
+      "name": "巡田记录管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/patrol/patrolRecord",
+      "aliases": ["巡田记录", "巡查记录", "巡田台账"],
+      "module": "afterConstruction",
+      "description": "基础信息中的巡田记录管理页面。"
+    },
+    {
+      "page_code": "after_assessment_integral",
+      "name": "积分明细列表",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/patrol/assessmentIntegral",
+      "aliases": ["积分明细", "积分列表", "考核积分"],
+      "module": "afterConstruction",
+      "description": "基础信息中的积分明细列表页面。"
+    },
+    {
+      "page_code": "after_assessment_rule",
+      "name": "积分考核规则",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/patrol/assessmentRule",
+      "aliases": ["考核规则", "积分规则", "评分规则"],
+      "module": "afterConstruction",
+      "description": "基础信息中的积分考核规则页面。"
+    },
+    {
+      "page_code": "after_patrol_classification_type",
+      "name": "违法类型",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/patrol/patrolClassification_type",
+      "aliases": ["违法分类", "违规类型", "违法页面"],
+      "module": "afterConstruction",
+      "description": "基础信息中的违法类型页面。"
+    },
+    {
+      "page_code": "after_task",
+      "name": "任务管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/task",
+      "aliases": ["建后任务", "巡田任务", "任务页面"],
+      "module": "afterConstruction",
+      "description": "建后管护中的任务管理页面。"
+    },
+    {
+      "page_code": "after_urgent_problem_report",
+      "name": "紧急事件上报",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/urgent-problem/report",
+      "aliases": ["紧急上报", "事件上报", "应急上报"],
+      "module": "afterConstruction",
+      "description": "紧急问题处理中的紧急事件上报页面。"
+    },
+    {
+      "page_code": "after_urgent_problem_reply",
+      "name": "紧急事件批复",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/urgent-problem/reply",
+      "aliases": ["紧急批复", "事件批复", "应急批复"],
+      "module": "afterConstruction",
+      "description": "紧急问题处理中的紧急事件批复页面。"
+    },
+    {
+      "page_code": "after_insurance",
+      "name": "保险记录",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/insurance_claims/insurance",
+      "aliases": ["保险", "保险管理", "保险台账"],
+      "module": "afterConstruction",
+      "description": "保险理赔中的保险记录页面。"
+    },
+    {
+      "page_code": "after_claims",
+      "name": "出险记录",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/insurance_claims/claims",
+      "aliases": ["理赔记录", "出险", "出险台账"],
+      "module": "afterConstruction",
+      "description": "保险理赔中的出险记录页面。"
+    },
+    {
+      "page_code": "after_facility_type",
+      "name": "设施类型管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/facility-device/facility_type",
+      "aliases": ["设施类型", "类型管理", "设备类型"],
+      "module": "afterConstruction",
+      "description": "设施设备管理中的设施类型管理页面。"
+    },
+    {
+      "page_code": "after_facility",
+      "name": "设施管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/facility-device/facility",
+      "aliases": ["设施", "设施页面", "设施台账"],
+      "module": "afterConstruction",
+      "description": "设施设备管理中的设施管理页面。"
+    },
+    {
+      "page_code": "after_device",
+      "name": "物联网设备",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/facility-device/device",
+      "aliases": ["设备管理", "物联设备", "IoT设备"],
+      "module": "afterConstruction",
+      "description": "设施设备管理中的物联网设备页面。"
+    },
+    {
+      "page_code": "after_video",
+      "name": "视频监控",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/video",
+      "aliases": ["视频", "监控", "视频页面"],
+      "module": "afterConstruction",
+      "description": "建后管护中的视频监控页面。"
+    },
+    {
+      "page_code": "after_public_service_qr",
+      "name": "服务二维码",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/public-service/qr",
+      "aliases": ["二维码", "服务码", "公众服务二维码"],
+      "module": "afterConstruction",
+      "description": "公众服务中的服务二维码页面。"
+    },
+    {
+      "page_code": "after_public_service_opinion",
+      "name": "公众意见",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/public-service/opinion",
+      "aliases": ["意见反馈", "公众反馈", "群众意见"],
+      "module": "afterConstruction",
+      "description": "公众服务中的公众意见页面。"
+    },
+    {
+      "page_code": "after_news_content_type",
+      "name": "资讯分类管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/news/content-type",
+      "aliases": ["资讯分类", "内容分类", "新闻分类"],
+      "module": "afterConstruction",
+      "description": "资讯管理中的资讯分类管理页面。"
+    },
+    {
+      "page_code": "after_news_content",
+      "name": "内容管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/afterConstruction/news/content",
+      "aliases": ["资讯内容", "新闻内容", "内容列表"],
+      "module": "afterConstruction",
+      "description": "资讯管理中的内容管理页面。"
+    },
+    {
+      "page_code": "funds_special_projects",
+      "name": "资金管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/fundsManagement/specialProjectsFunds",
+      "aliases": ["专项资金", "项目资金", "资金页面"],
+      "module": "fundsManagement",
+      "description": "资金管理页面。"
+    },
+    {
+      "page_code": "public_opinion",
+      "name": "舆情处置",
+      "route": "https://hngb.e-farmer.cn/stageDoor/publicOpinion",
+      "aliases": ["舆情", "舆情管理", "舆情页面"],
+      "module": "publicOpinion",
+      "description": "舆情处置页面。"
+    },
+    {
+      "page_code": "notify",
+      "name": "通知公告",
+      "route": "https://hngb.e-farmer.cn/stageDoor/notify",
+      "aliases": ["公告", "通知", "公告通知"],
+      "module": "notify",
+      "description": "通知公告页面。"
+    },
+    {
+      "page_code": "system_banner",
+      "name": "系统管理",
+      "route": "https://hngb.e-farmer.cn/stageDoor/system/banner",
+      "aliases": ["系统设置", "系统配置", "后台管理"],
+      "module": "system",
+      "description": "系统管理页面。"
+    }
+  ]
+}

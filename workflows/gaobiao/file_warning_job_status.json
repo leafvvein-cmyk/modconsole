@@ -1,0 +1,62 @@
+{
+  "id": "file_warning_job_status",
+  "name": "文件预警查询异步结果",
+  "input_schema": {
+    "required": ["job_id"],
+    "properties": {
+      "job_id": { "type": "string" },
+      "knowledge_base_url": { "type": "string" },
+      "knowledge_api_key": { "type": "string" }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "统一入口",
+      "depends_on": [],
+      "inputs": {
+        "job_id": "inputs.job_id",
+        "knowledge_base_url": "inputs.knowledge_base_url",
+        "knowledge_api_key": "inputs.knowledge_api_key"
+      },
+      "config": {}
+    },
+    {
+      "id": "get_job_status",
+      "type": "plugin",
+      "name": "查询知识库任务状态",
+      "depends_on": ["start"],
+      "inputs": {
+        "job_id": "nodes.start.job_id",
+        "api_key": "nodes.start.knowledge_api_key",
+        "base_url": "nodes.start.knowledge_base_url"
+      },
+      "config": {
+        "plugin_name": "knowledge_service_plugin",
+        "action": "get_job",
+        "base_url": "http://127.0.0.1:8011",
+        "api_key": "change-me"
+      }
+    },
+    {
+      "id": "final_output",
+      "type": "output",
+      "name": "返回任务状态",
+      "depends_on": ["get_job_status"],
+      "inputs": {
+        "result": {
+          "job_id": "nodes.get_job_status.job_id",
+          "status": "nodes.get_job_status.status",
+          "answer": "nodes.get_job_status.answer",
+          "meta": "nodes.get_job_status.meta",
+          "response": "nodes.get_job_status.response"
+        }
+      },
+      "config": {}
+    }
+  ],
+  "output": {
+    "result": "nodes.final_output.result"
+  }
+}

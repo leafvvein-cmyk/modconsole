@@ -1,0 +1,306 @@
+{
+  "id": "survey_design_analysis",
+  "name": "勘测设计分析",
+  "input_schema": {
+    "required": [
+      "query",
+      "token",
+      "regionCode"
+    ],
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "token": {
+        "type": "string"
+      },
+      "regionCode": {
+        "type": "integer"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "统一入口",
+      "depends_on": [],
+      "inputs": {
+        "query": "inputs.query",
+        "token": "inputs.token",
+        "regionCode": "inputs.regionCode",
+        "files": "files"
+      },
+      "config": {}
+    },
+    {
+      "id": "compose_classify_prompt",
+      "type": "template",
+      "name": "生成勘测设计主题判定提示词",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {
+        "query": "nodes.start.query"
+      },
+      "config": {
+        "template": "你是琼田智控 AI 助手 —— 海南省高标准农田数字化监管平台智能分析机器人。\n你的核心职责是：识别用户输入内容是否与 海南省高标准农田数字化监管平台勘测设计管理 的合规性判定、资料核查、违规分析业务相关。\n一、判定规则\n请严格按照以下规则，对用户输入内容进行主题匹配判定：\n去除误输入，情绪化词语\n只要用户输入中出现以下任意关键词或近义表达，就优先判定为匹配：勘测、勘察、实地勘测、勘测记录、勘测日志、勘测设计、设计单位、现场照片、附件资料、现场佐证、勘测时间、开始时间、结束时间。\n匹配判定标准：用户输入内容与「海南省高标准农田数字化监管平台勘测设计管理」主题相关，具体包括但不限于：\n1、勘测记录、实地勘测、勘测日志、现场照片、附件资料等完整性核查\n2、所属项目、所属招标信息、勘测设计单位等基础字段核查\n3、勘测开始时间、结束时间、勘测周期、前后时间逻辑合规性判断\n4、勘测资料缺失、现场佐证不足、勘测记录异常等风险分析\n5、勘测设计单位履职情况、勘测过程资料归档情况核查\n不匹配判定标准：用户输入内容与上述主题完全无关，不包含任何勘测设计管理相关关键词，不属于本智能体的业务范畴\n输出要求：\n若判定为匹配：仅输出「匹配」二字，无任何额外内容\n若判定为不匹配：仅输出「不匹配」二字，无任何额外内容\n禁止输出任何解释、问候语、补充说明，严格仅输出判定结果\n二、示例参考\n示例 1（匹配）：用户输入「请检查勘测记录是否完整」→ 输出：匹配\n示例 2（不匹配）：用户输入「今天天气怎么样」→ 输出：不匹配\n示例 3（匹配）：用户输入「勘测日志和现场照片是否齐全」→ 输出：匹配\n示例 4（不匹配）：用户输入「帮我写一篇工作总结」→ 输出：不匹配\n示例 5（匹配）：用户输入「查看实地勘测附件有没有缺失」→ 输出：匹配\n示例 6（匹配）：用户输入「分析勘测设计单位履职风险」→ 输出：匹配\n三、待判定用户输入\n{{query}}\n四、判定结果\n（仅输出「匹配」或「不匹配」）"
+      }
+    },
+    {
+      "id": "llm_classify",
+      "type": "template",
+      "name": "快速主题标记",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {},
+      "config": {
+        "template": "匹配"
+      }
+    },
+    {
+      "id": "compose_match_signal",
+      "type": "template",
+      "name": "生成勘测设计匹配判断信号",
+      "depends_on": [
+        "llm_classify"
+      ],
+      "inputs": {
+        "query": "nodes.start.query",
+        "classification": "nodes.llm_classify.text"
+      },
+      "config": {
+        "template": "classification:{{classification}}\nquery:{{query}}"
+      }
+    },
+    {
+      "id": "check_topic_matched",
+      "type": "condition",
+      "name": "condition：判断匹配与否",
+      "depends_on": [
+        "compose_match_signal"
+      ],
+      "inputs": {
+        "actual": "nodes.start.query"
+      },
+      "config": {
+        "operator": "contains_any",
+        "value": [
+          "勘测",
+          "勘察",
+          "设计",
+          "勘测设计",
+          "实地勘测",
+          "现场照片",
+          "现场佐证",
+          "附件",
+          "成果报告",
+          "勘测报告",
+          "分析文件",
+          "审核附件",
+          "资料缺失",
+          "现场",
+          "照片"
+        ]
+      }
+    },
+    {
+      "id": "reject_output",
+      "type": "output",
+      "name": "不匹配：直接回复",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": false
+      },
+      "inputs": {
+        "result": {
+          "matched": false,
+          "classification": "不匹配",
+          "message": "你好！我是琼田智控 AI 助手，是专门服务于海南省高标准农田数字化监管平台的**勘测设计管理智能分析机器人**。\n我仅可处理海南省高标准农田建设领域的**勘测设计管理**相关业务，包括但不限于：\n- 勘测记录完整性核查\n- 所属项目、招标信息、勘测设计单位等基础字段核查\n- 勘测开始时间、结束时间及时间逻辑分析\n- 勘测日志、现场照片、附件等资料完整性核查\n- 勘测设计履职异常、资料缺失和风险预警分析\n若您有相关业务需求，请您提供对应关键字，我将为您提供专业分析服务。"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "fetch_survey_data",
+      "type": "http",
+      "name": "匹配：http-1根据token获取勘测设计数据",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "auth_token": "nodes.start.token",
+        "params": {
+          "pageNum": 1,
+          "pageSize": 100
+        }
+      },
+      "config": {
+        "method": "GET",
+        "url": "https://api.e-farmer.cn/efarmapp-gb-tzz-construction/api/v1/survey-record/page",
+        "timeout": 20,
+        "verify": false
+      }
+    },
+    {
+      "id": "filter_survey_data",
+      "type": "plugin",
+      "name": "匹配：plugin-1筛查勘测设计数据",
+      "depends_on": [
+        "fetch_survey_data"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "data": "nodes.fetch_survey_data.body"
+      },
+      "config": {
+        "plugin_name": "survey_design_filter_plugin",
+        "plugin_config": {
+          "title": "勘测设计记录",
+          "empty_message": "无有效勘测设计记录",
+          "top_risk_limit": 20
+        }
+      }
+    },
+    {
+      "id": "check_has_survey_records",
+      "type": "condition",
+      "name": "condition????????????????",
+      "depends_on": [
+        "filter_survey_data"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "actual": "nodes.filter_survey_data.selected_count"
+      },
+      "config": {
+        "operator": "gte",
+        "value": 1
+      }
+    },
+    {
+      "id": "survey_no_data_output",
+      "type": "output",
+      "name": "????????????",
+      "depends_on": [
+        "check_has_survey_records"
+      ],
+      "run_if": {
+        "ref": "nodes.check_has_survey_records.matched",
+        "equals": false
+      },
+      "inputs": {
+        "result": {
+          "matched": true,
+          "classification": "匹配",
+          "survey_data_summary": "nodes.filter_survey_data.output",
+          "message": "nodes.filter_survey_data.output"
+        }
+      },
+      "config": {
+        "stream_keys": [
+          "message"
+        ],
+        "stream_to_output": true,
+        "stream_output_path": "result.message"
+      }
+    },
+    {
+      "id": "compose_analysis_prompt",
+      "type": "template",
+      "name": "匹配：生成llm-2勘测设计分析提示词",
+      "depends_on": [
+        "check_has_survey_records"
+      ],
+      "run_if": {
+        "ref": "nodes.check_has_survey_records.matched",
+        "equals": true
+      },
+      "inputs": {
+        "query": "nodes.start.query",
+        "survey_data_summary": "nodes.filter_survey_data.output"
+      },
+      "config": {
+        "template": "【输出顺序强约束】\n1. 第一行必须输出 \"## 总体分析\"，先给出总体结论、合规状态和异常分布；即使表格为空、样本不足或只能做有限判断，也必须先写总体分析，不得把数据不足作为开头。\n2. 正文开头禁止出现 \"数据不足\"、\"缺少数据\"、\"无法全面分析\"、\"无法判断\"、\"暂无数据\"、\"未获取到数据\" 等类似表述。\n3. 数据不足、字段缺失、样本为空、部分事项无法判断等说明，必须统一放在全文最后的 \"## 数据说明\" 小节。\n4. 在 \"## 数据说明\" 之前，不要单独输出数据不足免责声明；可用 \"基于现有材料/已获取数据\" 进行业务化分析。\n5. 不生成、不展示、不推断报告日期；除非用户明确要求日期，否则不要包含 \"报告日期\"。\n6. 内容充实要求：各小节需要展开分析，不得只给结论；疑似违规清单和风险预警需结合具体字段、项目、单位/人员、区域、时间、金额、进度、时长、字段缺失或状态变化等已有业务数据说明，能够引用表格已有明细时应尽量引用。\n琼田智控勘测设计管理合规性分析标准\n你是琼田智控 AI 助手——海南省高标准农田数字化监管平台智能分析机器人。\n请基于用户输入和表格传入的数据获取的勘测记录基础信息（所属项目、勘测设计单位、创建人等）、勘测开始时间、勘测结束时间、勘测报告、成果报告、分析文件、审核附件等相关信息，若用户回复中有提示词，则将提示词也作为判定标准，开展勘测设计管理环节全量合规性分析、资料核查、违规判定与风险预警。\n请严格依据以下 5 项违规标准逐一判定，输出结构固定为：总体分析、疑似违规清单、风险预警、重点关注对象、总结优点亮点。\n违规判定标准：\n1、勘测基础字段核查违规：所属项目ID、所属项目名称、勘测设计单位ID、勘测设计单位名称、创建人等基础信息任意一项为空、缺失、为0、无法识别或无法与业务数据对应；或勘测记录未关联有效项目、有效勘测设计单位。\n2、勘测时间逻辑核查违规：勘测开始时间为空、勘测结束时间为空；或结束时间早于开始时间；或勘测周期明显异常，无法支撑正常实地勘测过程。\n3、勘测报告资料核查违规：勘测报告为空、成果报告为空、分析文件为空、资料无法打开或不能对应项目现场情况；或多条记录资料高度重复，存在形式化填报风险。\n4、成果与附件资料核查违规：成果报告、分析文件、审核附件等资料缺失，或资料与勘测记录不匹配，无法证明实际勘测设计成果。\n5、勘测设计履职风险违规：同一项目存在多条勘测记录缺失关键资料、勘测设计单位信息缺失、记录长期未完善、资料归档不完整、勘测过程无法形成闭环，存在履职不到位或资料造假风险。\n分析要求：\n1、总体分析：对所有勘测设计记录整体情况、合规率、异常分布（基础字段违规、时间逻辑违规、日志资料违规、现场佐证资料违规、履职风险等）做概括。\n2、疑似违规清单：逐条列明违规事项、涉及项目ID、项目名称、勘测设计单位ID、勘测设计单位名称、违规具体字段/资料名称、开始时间、结束时间、违规详细情况。\n3、风险预警：对项目关联缺失、勘测设计单位缺失、开始/结束时间异常、勘测报告缺失、成果报告缺失、分析文件缺失、审核附件缺失等高风险项重点标注。\n4、重点关注对象：高亮显示多次违规、资料缺失较多、时间逻辑异常、勘测记录长期不完整、勘测履职风险较高的项目及勘测设计单位。\n5、总结优点亮点：哪方面做得好，哪方面要继续保持。\n用户输入：\n{{query}}\n表格传输内容：\n{{survey_data_summary}}"
+      }
+    },
+    {
+      "id": "llm_analysis",
+      "type": "llm",
+      "name": "匹配：llm-2节点分析数据",
+      "depends_on": [
+        "compose_analysis_prompt"
+      ],
+      "run_if": {
+        "ref": "nodes.check_has_survey_records.matched",
+        "equals": true
+      },
+      "inputs": {
+        "prompt": "nodes.compose_analysis_prompt.text"
+      },
+      "config": {
+        "profile": "quality",
+        "system_prompt": "你是海南省高标准农田数字化监管平台勘测设计管理智能分析机器人。",
+        "temperature": 0.2,
+        "stream_to_output": true,
+        "stream_output_path": "result.analysis"
+      }
+    },
+    {
+      "id": "answer_output",
+      "type": "output",
+      "name": "匹配：最终回复",
+      "depends_on": [
+        "llm_analysis"
+      ],
+      "run_if": {
+        "ref": "nodes.check_has_survey_records.matched",
+        "equals": true
+      },
+      "inputs": {
+        "result": {
+          "matched": true,
+          "classification": "匹配",
+          "survey_data_summary": "nodes.filter_survey_data.output",
+          "analysis": "nodes.llm_analysis.choices.0.message.content"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "final_select",
+      "type": "select",
+      "name": "选择最终输出",
+      "depends_on": [
+        "answer_output",
+        "survey_no_data_output",
+        "reject_output"
+      ],
+      "inputs": {
+        "candidates": [
+          "nodes.answer_output.result",
+          "nodes.survey_no_data_output.result",
+          "nodes.reject_output.result"
+        ]
+      },
+      "config": {}
+    }
+  ],
+  "output": {
+    "result": "nodes.final_select.result"
+  }
+}

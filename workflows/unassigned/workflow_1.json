@@ -1,0 +1,73 @@
+{
+  "id": "workflow_1",
+  "name": "1",
+  "input_schema": {
+    "required": [],
+    "properties": {
+      "query": {
+        "type": "string"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "开始",
+      "depends_on": [],
+      "inputs": {
+        "query": "inputs.query"
+      },
+      "config": {}
+    },
+    {
+      "id": "llm_3",
+      "type": "llm",
+      "name": "大模型",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {
+        "prompt": "inputs.query"
+      },
+      "config": {
+        "profile": "quality",
+        "temperature": 0.2,
+        "system_prompt": "你是我的朋友，我需要你帮我找到喜欢的视频。\n用户提问：\n{{#inputs.query#}}",
+        "stream_output_path": ""
+      }
+    },
+    {
+      "id": "final_output",
+      "type": "output",
+      "name": "输出",
+      "depends_on": [
+        "llm_3"
+      ],
+      "inputs": {
+        "result": {
+          "result_1": "nodes.llm_3.choices.0.message.content"
+        }
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "start->llm_3",
+      "source": "start",
+      "target": "llm_3"
+    },
+    {
+      "id": "llm_3->final_output",
+      "source": "llm_3",
+      "target": "final_output"
+    }
+  ],
+  "output": {
+    "result_1": "nodes.final_output.result.result_1"
+  },
+  "stream": {
+    "mode": "output_only"
+  }
+}

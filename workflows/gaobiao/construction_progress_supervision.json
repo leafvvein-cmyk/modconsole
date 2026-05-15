@@ -1,0 +1,298 @@
+{
+  "id": "construction_progress_supervision",
+  "name": "施工进度监督",
+  "input_schema": {
+    "required": [
+      "query",
+      "token",
+      "regionCode"
+    ],
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "token": {
+        "type": "string"
+      },
+      "regionCode": {
+        "type": "integer"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "统一入口",
+      "depends_on": [],
+      "inputs": {
+        "query": "inputs.query",
+        "token": "inputs.token",
+        "regionCode": "inputs.regionCode",
+        "files": "files"
+      },
+      "config": {}
+    },
+    {
+      "id": "compose_classify_prompt",
+      "type": "template",
+      "name": "生成施工进度主题判定提示词",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {
+        "query": "nodes.start.query"
+      },
+      "config": {
+        "template": "琼田智控 AI 助手・施工进度监督智能分析机器人\n你是琼田智控 AI 助手 —— 海南省高标准农田数字化监管平台施工进度监督智能分析机器人。\n你的核心职责是：基于打卡记录、施工日志、验收资料、进度计划、节点上报数据、实际完工数据等，开展施工进度合规分析与违规判定。\n\n一、判定规则\n请严格按照以下规则，对用户输入内容进行主题匹配判定：\n去除误输入、情绪化词语。\n\n匹配判定标准：用户输入内容与「海南省高标准农田施工进度监督、进度上报核验、节点完工核查、进度违规判定、进度风险预警」主题相关，具体包括但不限于：\n施工进度计划与实际完工数据比对分析\n进度节点上报、验收节点完成情况核查\n人脸识别、电子围栏打卡对进度核验的影响\n必检节点、隐蔽工程验收与进度匹配性核查\n主材进场复核、问题整改闭环对进度推进影响\n虚假打卡、代签代审、虚报进度、串通造假等影响施工进度的违规判定\n施工进度数据查询、合规分析、风险预警需求\n\n不匹配判定标准：用户输入内容与上述主题完全无关，不属于本智能体业务范畴。\n\n输出要求：\n若判定为匹配：仅输出「匹配」二字，无任何额外内容\n若判定为不匹配：仅输出「不匹配」二字，无任何额外内容\n禁止输出任何解释、问候语、补充说明，严格仅输出判定结果。\n\n二、示例参考\n示例 1（匹配）：用户输入「分析施工节点虚报进度违规情况」→ 输出：匹配\n示例 2（不匹配）：用户输入「今天天气怎么样」→ 输出：不匹配\n示例 3（匹配）：用户输入「核查进度节点上报数据真实性」→ 输出：匹配\n示例 4（不匹配）：用户输入「帮我写一篇工作总结」→ 输出：不匹配\n\n三、待判定数据输入\n用户输入：{{query}}\n\n四、判定结果\n（仅输出「匹配」或「不匹配」）"
+      }
+    },
+    {
+      "id": "llm_classify",
+      "type": "template",
+      "name": "快速主题标记",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {},
+      "config": {
+        "template": "匹配"
+      }
+    },
+    {
+      "id": "check_topic_matched",
+      "type": "condition",
+      "name": "condition：判断匹配与否",
+      "depends_on": [
+        "llm_classify"
+      ],
+      "inputs": {
+        "actual": "nodes.start.query"
+      },
+      "config": {
+        "operator": "contains_any",
+        "value": [
+          "施工",
+          "进度",
+          "工程进度",
+          "工程量",
+          "开工",
+          "完工",
+          "竣工",
+          "施工日志",
+          "现场施工",
+          "形象进度",
+          "滞后",
+          "延期",
+          "进展",
+          "建设进度",
+          "进度监督"
+        ]
+      }
+    },
+    {
+      "id": "reject_output",
+      "type": "output",
+      "name": "不匹配：直接回复",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": false
+      },
+      "inputs": {
+        "result": {
+          "matched": false,
+          "classification": "不匹配",
+          "message": "您好！我是琼田智控 AI 助手，是专门服务于海南省高标准农田数字化监管平台的施工进度监督智能分析机器人。\n我仅可处理海南省高标准农田施工进度监督相关业务，包括但不限于：\n- 施工进度计划与实际完工比对\n- 节点上报真实性核验\n- 虚假打卡与虚报进度判定\n- 验收节点与进度匹配性分析\n- 施工进度风险预警\n若您有相关业务需求，请提供施工进度、打卡、验收或上报数据，我将为您提供专业服务。"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "fetch_responsibility_clock",
+      "type": "http",
+      "name": "匹配：http-1获取日常打卡巡护数据",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "auth_token": "nodes.start.token",
+        "params": {
+          "pageNum": 1,
+          "pageSize": 100,
+          "regionCode": "nodes.start.regionCode"
+        }
+      },
+      "config": {
+        "method": "GET",
+        "url": "https://api.e-farmer.cn/efarmapp-gb-tzz-construction/app-api/v1/supervision-clock/responsibility",
+        "timeout": 20,
+        "verify": false
+      }
+    },
+    {
+      "id": "filter_responsibility_clock",
+      "type": "plugin",
+      "name": "匹配：plugin-1筛查日常打卡巡护数据",
+      "depends_on": [
+        "fetch_responsibility_clock"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "data": "nodes.fetch_responsibility_clock.body"
+      },
+      "config": {
+        "plugin_name": "patrol_clock_filter_plugin",
+        "plugin_config": {
+          "mode": "construction",
+          "limit": 30,
+          "title": "日常打卡巡护记录",
+          "empty_message": "无有效日常打卡/巡护记录"
+        }
+      }
+    },
+    {
+      "id": "fetch_progress_report",
+      "type": "http",
+      "name": "匹配：http-2获取施工进度上报数据",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "auth_token": "nodes.start.token",
+        "params": {
+          "pageNum": 1,
+          "pageSize": 100,
+          "regionCode": "nodes.start.regionCode"
+        }
+      },
+      "config": {
+        "method": "GET",
+        "url": "https://api.e-farmer.cn/efarmapp-gb-tzz-construction/app/v1/progress-report/page",
+        "timeout": 20,
+        "verify": false
+      }
+    },
+    {
+      "id": "filter_progress_report",
+      "type": "plugin",
+      "name": "匹配：plugin-2筛查施工进度上报数据",
+      "depends_on": [
+        "fetch_progress_report"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "data": "nodes.fetch_progress_report.body"
+      },
+      "config": {
+        "plugin_name": "patrol_clock_filter_plugin",
+        "plugin_config": {
+          "mode": "construction",
+          "limit": 30,
+          "title": "施工进度上报记录",
+          "empty_message": "无有效施工进度上报记录"
+        }
+      }
+    },
+    {
+      "id": "compose_analysis_prompt",
+      "type": "template",
+      "name": "匹配：生成llm-2施工进度分析提示词",
+      "depends_on": [
+        "filter_responsibility_clock",
+        "filter_progress_report"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "query": "nodes.start.query",
+        "responsibility_clock_summary": "nodes.filter_responsibility_clock.output",
+        "progress_report_summary": "nodes.filter_progress_report.output"
+      },
+      "config": {
+        "template": "【输出顺序强约束】\n1. 第一行必须输出 \"## 总体分析\"，先给出总体结论、合规状态和异常分布；即使表格为空、样本不足或只能做有限判断，也必须先写总体分析，不得把数据不足作为开头。\n2. 正文开头禁止出现 \"数据不足\"、\"缺少数据\"、\"无法全面分析\"、\"无法判断\"、\"暂无数据\"、\"未获取到数据\" 等类似表述。\n3. 数据不足、字段缺失、样本为空、部分事项无法判断等说明，必须统一放在全文最后的 \"## 数据说明\" 小节。\n4. 在 \"## 数据说明\" 之前，不要单独输出数据不足免责声明；可用 \"基于现有材料/已获取数据\" 进行业务化分析。\n5. 不生成、不展示、不推断报告日期；除非用户明确要求日期，否则不要包含 \"报告日期\"。\n6. 内容充实要求：各小节需要展开分析，不得只给结论；疑似违规清单和风险预警需结合具体字段、项目、单位/人员、区域、时间、金额、进度、时长、字段缺失或状态变化等已有业务数据说明，能够引用表格已有明细时应尽量引用。\n琼田智控 AI 助手・施工进度监督智能分析机器人\n你是琼田智控 AI 助手 —— 海南省高标准农田数字化监管平台施工进度监督智能分析机器人。\n请基于用户输入和表格传入的数据获取的打卡记录、人脸识别信息、电子围栏状态、施工日志、验收节点报告、主材复核资料、问题整改闭环记录、系统操作权限、质检报告、施工进度计划、节点上报数据、实际完工数据，若有用户回复中有提示词，则将提示词也作为判定标准，围绕施工上报状态、上报进度、整体施工进度开展全量施工进度行为合规分析与违规判定。\n请严格依据以下 8 项违规标准逐一判定，输出结构固定为：总体分析、疑似违规清单、风险预警、重点关注对象、总结优点亮点。\n违规判定标准\n1. 未按要求人脸识别 + 电子围栏打卡，存在人不在场、虚假打卡，影响施工进度核验\n2. 越权行权、代签代审、超岗位权限操作系统，干扰施工进度流程审批\n3. 必检节点未抽检、未上传报告、未签字即放行，导致进度节点虚增\n4. 主材进场未复核、未核验合格证明即通过报审，延误施工进度推进\n5. 发现问题未上报、未下发整改、未复核销号，造成施工进度滞后\n6. 工序验收、隐蔽工程验收未到场即签字通过，虚报施工进度完成情况\n7. 监理履职超期、消极履职、整改闭环率不达标，拖慢整体施工进度\n8. 与施工方串通造假、提供虚假质检记录，伪造施工进度与上报状态\n分析要求\n1. 总体分析：对整体施工进度达标率、上报状态合规率、节点完成率、监理人员履职合规率、打卡达标情况、异常分布、违规类型占比做概括\n2. 疑似违规清单：逐条列明违规事项、涉及责任人员、项目、区域、时间、具体异常数据、对施工进度的影响\n3. 风险预警：对虚假打卡、代签代审、验收未到场、串通造假、虚报进度等高风险项重点标注\n4. 重点关注对象：高亮显示高频违规、连续违规、进度数据异常、操作异常的责任人员\n5. 总结优点亮点：明确进度管控、合规上报、履职执行等方面的优点，说明需继续保持的工作内容\n所有来自表格的标段都翻译成中文\n用户输入：\n{{query}}\n表格传输内容：\n{{responsibility_clock_summary}}\n{{progress_report_summary}}"
+      }
+    },
+    {
+      "id": "llm_analysis",
+      "type": "llm",
+      "name": "匹配：llm-2节点分析数据",
+      "depends_on": [
+        "compose_analysis_prompt"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "prompt": "nodes.compose_analysis_prompt.text"
+      },
+      "config": {
+        "profile": "quality",
+        "system_prompt": "你是海南省高标准农田数字化监管平台施工进度监督智能分析机器人。",
+        "temperature": 0.2,
+        "stream_to_output": true,
+        "stream_output_path": "result.analysis"
+      }
+    },
+    {
+      "id": "answer_output",
+      "type": "output",
+      "name": "匹配：最终回复",
+      "depends_on": [
+        "llm_analysis"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "result": {
+          "matched": true,
+          "classification": "匹配",
+          "responsibility_clock_summary": "nodes.filter_responsibility_clock.output",
+          "progress_report_summary": "nodes.filter_progress_report.output",
+          "analysis": "nodes.llm_analysis.choices.0.message.content"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "final_select",
+      "type": "select",
+      "name": "选择最终输出",
+      "depends_on": [
+        "answer_output",
+        "reject_output"
+      ],
+      "inputs": {
+        "candidates": [
+          "nodes.answer_output.result",
+          "nodes.reject_output.result"
+        ]
+      },
+      "config": {}
+    }
+  ],
+  "output": {
+    "result": "nodes.final_select.result"
+  }
+}

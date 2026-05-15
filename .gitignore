@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+settings.local.json
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.runtime/
+*.log
+*.err
+*.tmp
+重新启动.txt
+frontend/node_modules/
+frontend/dist/

@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "name": "complaint_parser_plugin",
+      "domain": "customer_service",
+      "path": "customer_service/complaint_parser_plugin.py",
+      "description": "解析投诉分析 LLM 输出为结构化 JSON"
+    },
+    {
+      "name": "funds_compliance_filter_plugin",
+      "domain": "gaobiao",
+      "path": "gaobiao/funds_compliance_filter_plugin.py",
+      "description": "格式化资金管理记录并执行合规性预判定"
+    },
+    {
+      "name": "gaobiao_project_filter_plugin",
+      "domain": "gaobiao",
+      "path": "gaobiao/gaobiao_project_filter_plugin.py",
+      "description": "格式化高标项目任务记录"
+    },
+    {
+      "name": "patrol_clock_filter_plugin",
+      "domain": "gaobiao",
+      "path": "gaobiao/patrol_clock_filter_plugin.py",
+      "description": "格式化施工巡报和监理打卡记录"
+    },
+    {
+      "name": "survey_design_filter_plugin",
+      "domain": "gaobiao",
+      "path": "gaobiao/survey_design_filter_plugin.py",
+      "description": "格式化勘测设计记录并执行资料完整性和时间逻辑预判定"
+    },
+    {
+      "name": "time_node_filter_plugin",
+      "domain": "gaobiao",
+      "path": "gaobiao/time_node_filter_plugin.py",
+      "description": "格式化并初筛时间节点管理记录"
+    },
+    {
+      "name": "batch_download_files_plugin",
+      "domain": "knowledge",
+      "path": "knowledge/batch_download_files_plugin.py",
+      "description": "批量下载文件列表中的多个 URL 并统一落盘，供批量解析和综合分析使用"
+    },
+    {
+      "name": "knowledge_service_plugin",
+      "domain": "knowledge",
+      "path": "knowledge/knowledge_service_plugin.py",
+      "description": "调用 knowledge-service 进行 corpus 注册、facts、query 提交和任务轮询"
+    },
+    {
+      "name": "download_file_plugin",
+      "domain": "knowledge",
+      "path": "knowledge/download_file_plugin.py",
+      "description": "从 URL 下载文件并落盘，供 document_parse 和后续知识库流程使用"
+    }
+  ]
+}

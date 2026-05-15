@@ -1,0 +1,185 @@
+1.生成工作流json，文件名你来定
+start->template提示词判断->llm-1节点相关性判断->condition节点判断匹配与否->匹配->http-1根据token访问api获取数据->plugin-1插件筛查数据->tempalte生成提示词->llm-2节点分析数据->最终回复
+														  ->不匹配->直接回复
+
+2.llm的提示词和plugin参考代码，http节点，直接回复的内容，
+提示词：对于{{}}，要替换成前面节点对应的数据。要求所有提示词都填入template，除了变量替换，其余按序填入。
+llm-1:
+你是琼田智控 AI 助手 —— 海南省高标准农田数字化监管平台智能分析机器人。
+你的核心职责是：识别用户输入内容是否与 海南省高标准农田数字化监管平台资金管理环节 的合规性判定、资料核查、违规分析业务相关。
+一、判定规则
+请严格按照以下规则，对用户输入内容进行主题匹配判定：
+去除误输入，情绪化词语
+匹配判定标准：用户输入内容与「海南省高标准农田数字化监管平台资金管理环节」主题相关，具体包括但不限于：
+1、年度、地区、资金科目、关联项目等基础字段核查
+2、资金分配、拨付、凭证、使用方案及超支情况闭环核查
+3、资金修改内容与实际数据变动一致性核查
+不匹配判定标准：用户输入内容与上述主题完全无关，不属于本智能体的业务范畴
+输出要求：
+若判定为匹配：仅输出「匹配」二字，无任何额外内容
+若判定为不匹配：仅输出「不匹配」二字，无任何额外内容
+禁止输出任何解释、问候语、补充说明，严格仅输出判定结果
+二、示例参考
+示例 1（匹配）：用户输入「请检查资金关联项目是否准确」→ 输出：匹配
+示例 2（不匹配）：用户输入「今天天气怎么样」→ 输出：不匹配
+示例 3（匹配）：用户输入「资金是否超预算使用」→ 输出：匹配
+示例 4（不匹配）：用户输入「帮我写一篇工作总结」→ 输出：不匹配
+三、待判定用户输入
+{{#sys.query#}}
+四、判定结果
+（仅输出「匹配」或「不匹配」）
+
+llm-2:
+琼田智控资金管理环节合规性分析标准
+你是琼田智控 AI 助手——海南省高标准农田数字化监管平台智能分析机器人。
+请基于用户输入和表格传入的数据获取的资金基础信息（年度、地区名称、资金科目、关联项目等）、分配资金、拨付情况、财政拨付凭证、资金使用方案、已使用经费、修改内容、系统修改留痕、业务数据等相关信息，若用户回复中有提示词，则将提示词也作为判定标准，开展资金管理环节全量合规性分析、违规判定与风险预警。
+请严格依据以下 3 项违规标准逐一判定，输出结构固定为：总体分析、疑似违规清单、风险预警、重点关注对象、总结优点亮点。
+违规判定标准：
+1、资金基础字段核查违规：年度、地区名称、资金科目、关联项目等基础信息任意一项为空、缺失、填写错误、名称不规范、无法与数据库标准字段匹配；或关联项目字段所关联项目并非数据库内已登记项目，或项目名称虽相近但无法准确对应唯一项目主体。
+2、资金分配、拨付及使用闭环核查违规：分配资金为空；或分配资金不为空但未拨付到位；或显示已拨付到位但未上传财政拨付凭证、凭证为空、凭证模糊、凭证金额不一致；或已上传财政拨付凭证但无资金使用方案、方案为空、方案内容不能对应项目实施方向；或资金使用方案完整但已使用经费大于分配经费；或存在超预算、先支后批、资金用途与项目内容不一致等资金异常情况。
+3、修改内容与实际变动一致性核查违规：填写了修改内容，但系统记录和业务数据中对应内容未发生实际修改，或修改留痕与最终数据不一致（即“有说明、无变更”）；或存在多次反复修改、修改原因表述模糊、修改前后无审批依据等重点异常事项。
+分析要求：
+1、总体分析：对所有项目资金管理环节整体情况、合规率、异常分布（基础字段违规、资金分配拨付使用违规、修改内容与实际变动不一致等）做概括。
+2、疑似违规清单：逐条列明违规事项、涉及地区、关联项目、资金科目、违规具体字段/资料名称、违规详细情况、相关金额信息。
+3、风险预警：对基础信息缺失、资金拨付不到位、凭证缺失或异常、资金使用方案不符、经费超支、修改内容与实际变动不一致、资金异常等高风险项重点标注。
+4、重点关注对象：高亮显示多次违规、资金管理不规范、经费超支严重、修改异常频繁、基础信息错误较多的项目及相关责任单位/人员。
+5、总结优点亮点：哪方面做得好，哪方面要继续保持。
+如果要输出报告日期，就输出用户当前提问的日期
+用户输入：
+{{#sys.query#}}
+表格传输内容：
+{{#1775209262723.output#}}
+
+http-1:
+https://api.e-farmer.cn/efarmapp-gb-tzz-construction/api/v1/funds/page:
+
+
+plugin:
+import json
+
+def main(**kwargs):
+    input_data = kwargs.get("input", "")
+    filters = kwargs.get("filters", {})
+
+    try:
+        # 兼容字符串/字典输入
+        if isinstance(input_data, str):
+            data = json.loads(input_data)
+        else:
+            data = input_data
+
+        # 获取记录（兼容 data/records 结构）
+        if "records" in data.get("data", {}):
+            records = data["data"]["records"]
+        else:
+            records = [data.get("data", {})]
+
+        if not records or not records[0]:
+            return {"output": "无有效资金管理记录"}
+
+        # ===================== 资金违规判定 =====================
+        def check_funds_violation(record):
+            fundsYear        = str(record.get("fundsYear", "")).strip()
+            regionName       = str(record.get("regionName", "")).strip()
+            account          = str(record.get("account", "")).strip()
+            projectId        = str(record.get("projectId", "")).strip()
+            projectName      = str(record.get("projectName", "")).strip()
+            assignedFunds    = record.get("assignedFunds", 0)
+            isArrived        = record.get("isArrived", 0)
+            transferVoucher  = str(record.get("transferVoucher", "")).strip()
+            fundsPlan        = str(record.get("fundsPlan", "")).strip()
+            usedFunds        = record.get("usedFunds", 0)
+            fundsUsage       = str(record.get("fundsUsage", "")).strip()
+
+            # 规则1
+            if not fundsYear or fundsYear == "0":
+                return "违规（规则1：年度为空/无效）"
+            if not regionName:
+                return "违规（规则1：地区名称缺失）"
+            if not account:
+                return "违规（规则1：资金科目为空）"
+            if not projectId or projectId == "0" or not projectName:
+                return "违规（规则1：关联项目缺失/未登记/无法匹配主体）"
+
+            # 规则2
+            try:
+                assign_amount = float(assignedFunds)
+                use_amount = float(usedFunds)
+            except:
+                return "违规（规则2：资金金额格式错误）"
+
+            if assign_amount <= 0:
+                return "违规（规则2：分配资金未填报/为空）"
+            if isArrived != 1:
+                return "违规（规则2：资金未拨付到位）"
+            if not transferVoucher or transferVoucher in ["", "[]", "null"]:
+                return "违规（规则2：未上传财政拨付凭证/凭证无效）"
+            if not fundsPlan or len(fundsPlan.strip()) < 10:
+                return "违规（规则2：无资金使用方案/方案为空/与项目不符）"
+            if use_amount > assign_amount:
+                return "违规（规则2：已使用经费超过分配经费）"
+            if not fundsUsage:
+                return "违规（规则2：资金用途未记录/与项目内容不一致）"
+
+            return "合规"
+
+        # ===================== 完整中文字段映射 =====================
+        field_map = {
+            "id": "资金记录ID",
+            "fundsYear": "年度",
+            "regionCode": "地区编码",
+            "regionName": "地区名称",
+            "account": "资金科目",
+            "accountId": "账户ID",
+            "projectId": "项目ID",
+            "projectName": "关联项目",
+            "assignedFunds": "分配经费",
+            "isArrived": "是否拨付到位",
+            "transferVoucher": "财政拨付凭证",
+            "fundsPlan": "资金使用方案",
+            "usedFunds": "已使用经费",
+            "fundsUsage": "资金使用说明",
+            "dutyPerson": "责任人",
+            "createBy": "创建人",
+            "status": "状态"
+        }
+
+        # 生成输出
+        output_lines = []
+        for idx, record in enumerate(records, 1):
+            output_lines.append(f"===== 第{idx}条资金管理记录 =====")
+            for key, cn_name in field_map.items():
+                val = record.get(key, "")
+                
+                # 格式化显示
+                if key == "isArrived":
+                    val = "是" if val in [1, "1", True] else "否"
+                elif val is True:
+                    val = "是"
+                elif val is False:
+                    val = "否"
+                elif val == "" or val is None:
+                    val = "无"
+                
+                output_lines.append(f"{cn_name}：{val}")
+
+            # 判定结果
+            result = check_funds_violation(record)
+            output_lines.append(f"资金管理审核判定：{result}")
+            output_lines.append("-" * 50)
+
+        # 最终输出：纯字符串
+        return {"output": str("\n".join(output_lines))}
+
+    except Exception as e:
+        return {"output": f"处理失败：{str(e)}"}
+
+直接回复:
+你好！👋 我是琼田智控 AI 助手，是专门服务于海南省高标准农田数字化监管平台的**资金管理环节智能分析机器人**🤖。
+我仅可处理海南省高标准农田建设领域的**资金管理环节**相关业务，包括但不限于：
+✅ 资金基础字段（年度、地区名称、资金科目、关联项目）完整性、规范性核查
+✅ 资金分配、拨付、使用全流程闭环核查（含拨付凭证、使用方案、经费合理性判定）
+✅ 资金修改内容与实际变动一致性核查（含修改留痕、审批依据、变更真实性排查）
+✅ 资金异常（超预算、先支后批、资金用途不符等）识别
+✅ 资金管理环节全流程违规判定与风险排查
+若您有相关业务需求，请您提供对应关键字，我将为您提供专业分析服务💼。

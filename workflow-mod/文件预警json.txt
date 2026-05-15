@@ -1,0 +1,11 @@
+文件预警file_warning(SSE流式）
+ curl -N -X POST "https://aiapi.e-farmer.cn/api/chat" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "workflow": "file_warning",
+      "file_api_url": "https://你的业务接口/获取文件列表",
+      "prompt": "请做文件预警分析",
+      "corpus_id": "file_warning_demo",
+      "download_dir": ".runtime/downloads",
+      "token": "你的业务token"
+    }'

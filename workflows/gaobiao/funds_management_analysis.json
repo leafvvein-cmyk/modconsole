@@ -1,0 +1,246 @@
+{
+  "id": "funds_management_analysis",
+  "name": "资金管理分析",
+  "input_schema": {
+    "required": [
+      "query",
+      "token",
+      "regionCode"
+    ],
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "token": {
+        "type": "string"
+      },
+      "regionCode": {
+        "type": "integer"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "统一入口",
+      "depends_on": [],
+      "inputs": {
+        "query": "inputs.query",
+        "token": "inputs.token",
+        "regionCode": "inputs.regionCode",
+        "files": "files"
+      },
+      "config": {}
+    },
+    {
+      "id": "compose_classify_prompt",
+      "type": "template",
+      "name": "生成资金管理主题判定提示词",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {
+        "query": "nodes.start.query"
+      },
+      "config": {
+        "template": "你是琼田智控 AI 助手 —— 海南省高标准农田数字化监管平台智能分析机器人。\n你的核心职责是：识别用户输入内容是否与 海南省高标准农田数字化监管平台资金管理环节 的合规性判定、资料核查、违规分析业务相关。\n一、判定规则\n请严格按照以下规则，对用户输入内容进行主题匹配判定：\n去除误输入，情绪化词语\n匹配判定标准：用户输入内容与「海南省高标准农田数字化监管平台资金管理环节」主题相关，具体包括但不限于：\n1、年度、地区、资金科目、关联项目等基础字段核查\n2、资金分配、拨付、凭证、使用方案及超支情况闭环核查\n3、资金修改内容与实际数据变动一致性核查\n不匹配判定标准：用户输入内容与上述主题完全无关，不属于本智能体的业务范畴\n输出要求：\n若判定为匹配：仅输出「匹配」二字，无任何额外内容\n若判定为不匹配：仅输出「不匹配」二字，无任何额外内容\n禁止输出任何解释、问候语、补充说明，严格仅输出判定结果\n二、示例参考\n示例 1（匹配）：用户输入「请检查资金关联项目是否准确」→ 输出：匹配\n示例 2（不匹配）：用户输入「今天天气怎么样」→ 输出：不匹配\n示例 3（匹配）：用户输入「资金是否超预算使用」→ 输出：匹配\n示例 4（不匹配）：用户输入「帮我写一篇工作总结」→ 输出：不匹配\n三、待判定用户输入\n{{query}}\n\n四、判定结果\n（仅输出「匹配」或「不匹配」）"
+      }
+    },
+    {
+      "id": "llm_classify",
+      "type": "template",
+      "name": "快速主题标记",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {},
+      "config": {
+        "template": "匹配"
+      }
+    },
+    {
+      "id": "check_topic_matched",
+      "type": "condition",
+      "name": "condition：判断匹配与否",
+      "depends_on": [
+        "llm_classify"
+      ],
+      "inputs": {
+        "actual": "nodes.start.query"
+      },
+      "config": {
+        "operator": "contains_any",
+        "value": [
+          "资金",
+          "经费",
+          "钱",
+          "款",
+          "拨款",
+          "拨付",
+          "财政",
+          "凭证",
+          "预算",
+          "超支",
+          "分配资金",
+          "使用方案",
+          "资金科目",
+          "资金管理",
+          "已使用",
+          "拨付到位",
+          "资金使用"
+        ]
+      }
+    },
+    {
+      "id": "reject_output",
+      "type": "output",
+      "name": "不匹配：直接回复",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": false
+      },
+      "inputs": {
+        "result": {
+          "matched": false,
+          "classification": "不匹配",
+          "message": "你好！我是琼田智控 AI 助手，是专门服务于海南省高标准农田数字化监管平台的**资金管理环节智能分析机器人**。\n我仅可处理海南省高标准农田建设领域的**资金管理环节**相关业务，包括但不限于：\n- 资金基础字段（年度、地区名称、资金科目、关联项目）完整性、规范性核查\n- 资金分配、拨付、使用全流程闭环核查（含拨付凭证、使用方案、经费合理性判定）\n- 资金修改内容与实际变动一致性核查（含修改留痕、审批依据、变更真实性排查）\n- 资金异常（超预算、先支后批、资金用途不符等）识别\n- 资金管理环节全流程违规判定与风险排查\n若您有相关业务需求，请您提供对应关键字，我将为您提供专业分析服务。"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "fetch_funds_data",
+      "type": "http",
+      "name": "匹配：http-1根据token获取资金数据",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "auth_token": "nodes.start.token",
+        "params": {
+          "pageNum": 1,
+          "pageSize": 1000,
+          "regionCode": "nodes.start.regionCode"
+        }
+      },
+      "config": {
+        "method": "GET",
+        "url": "https://api.e-farmer.cn/efarmapp-gb-tzz-construction/api/v1/funds/page",
+        "timeout": 20,
+        "verify": false
+      }
+    },
+    {
+      "id": "filter_funds_data",
+      "type": "plugin",
+      "name": "匹配：plugin-1筛查资金数据",
+      "depends_on": [
+        "fetch_funds_data"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "data": "nodes.fetch_funds_data.body"
+      },
+      "config": {
+        "plugin_name": "funds_compliance_filter_plugin",
+        "plugin_config": {
+          "title": "资金管理记录",
+          "empty_message": "无有效资金管理记录",
+          "top_risk_limit": 20
+        }
+      }
+    },
+    {
+      "id": "compose_analysis_prompt",
+      "type": "template",
+      "name": "匹配：生成llm-2资金分析提示词",
+      "depends_on": [
+        "filter_funds_data"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "query": "nodes.start.query",
+        "funds_data_summary": "nodes.filter_funds_data.output"
+      },
+      "config": {
+        "template": "【输出顺序强约束】\n1. 第一行必须输出 \"## 总体分析\"，先给出总体结论、合规状态和异常分布；即使表格为空、样本不足或只能做有限判断，也必须先写总体分析，不得把数据不足作为开头。\n2. 正文开头禁止出现 \"数据不足\"、\"缺少数据\"、\"无法全面分析\"、\"无法判断\"、\"暂无数据\"、\"未获取到数据\" 等类似表述。\n3. 数据不足、字段缺失、样本为空、部分事项无法判断等说明，必须统一放在全文最后的 \"## 数据说明\" 小节。\n4. 在 \"## 数据说明\" 之前，不要单独输出数据不足免责声明；可用 \"基于现有材料/已获取数据\" 进行业务化分析。\n5. 不生成、不展示、不推断报告日期；除非用户明确要求日期，否则不要包含 \"报告日期\"。\n6. 内容充实要求：各小节需要展开分析，不得只给结论；疑似违规清单和风险预警需结合具体字段、项目、单位/人员、区域、时间、金额、进度、时长、字段缺失或状态变化等已有业务数据说明，能够引用表格已有明细时应尽量引用。\n琼田智控资金管理环节合规性分析标准\n你是琼田智控 AI 助手——海南省高标准农田数字化监管平台智能分析机器人。\n请基于用户输入和表格传入的数据获取的资金基础信息（年度、地区名称、资金科目、关联项目等）、分配资金、拨付情况、财政拨付凭证、资金使用方案、已使用经费、修改内容、系统修改留痕、业务数据等相关信息，若用户回复中有提示词，则将提示词也作为判定标准，开展资金管理环节全量合规性分析、违规判定与风险预警。\n请严格依据以下 3 项违规标准逐一判定，输出结构固定为：总体分析、疑似违规清单、风险预警、重点关注对象、总结优点亮点。\n违规判定标准：\n1、资金基础字段核查违规：年度、地区名称、资金科目、关联项目等基础信息任意一项为空、缺失、填写错误、名称不规范、无法与数据库标准字段匹配；或关联项目字段所关联项目并非数据库内已登记项目，或项目名称虽相近但无法准确对应唯一项目主体。\n2、资金分配、拨付及使用闭环核查违规：分配资金为空；或分配资金不为空但未拨付到位；或显示已拨付到位但未上传财政拨付凭证、凭证为空、凭证模糊、凭证金额不一致；或已上传财政拨付凭证但无资金使用方案、方案为空、方案内容不能对应项目实施方向；或资金使用方案完整但已使用经费大于分配经费；或存在超预算、先支后批、资金用途与项目内容不一致等资金异常情况。\n3、修改内容与实际变动一致性核查违规：填写了修改内容，但系统记录和业务数据中对应内容未发生实际修改，或修改留痕与最终数据不一致（即「有说明、无变更」）；或存在多次反复修改、修改原因表述模糊、修改前后无审批依据等重点异常事项。\n分析要求：\n1、总体分析：对所有项目资金管理环节整体情况、合规率、异常分布（基础字段违规、资金分配拨付使用违规、修改内容与实际变动不一致等）做概括。\n2、疑似违规清单：逐条列明违规事项、涉及地区、关联项目、资金科目、违规具体字段/资料名称、违规详细情况、相关金额信息。\n3、风险预警：对基础信息缺失、资金拨付不到位、凭证缺失或异常、资金使用方案不符、经费超支、修改内容与实际变动不一致、资金异常等高风险项重点标注。\n4、重点关注对象：高亮显示多次违规、资金管理不规范、经费超支严重、修改异常频繁、基础信息错误较多的项目及相关责任单位/人员。\n5、总结优点亮点：哪方面做得好，哪方面要继续保持。\n用户输入：\n{{query}}\n表格传输内容：\n{{funds_data_summary}}"
+      }
+    },
+    {
+      "id": "llm_analysis",
+      "type": "llm",
+      "name": "匹配：llm-2节点分析数据",
+      "depends_on": [
+        "compose_analysis_prompt"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "prompt": "nodes.compose_analysis_prompt.text"
+      },
+      "config": {
+        "profile": "quality",
+        "system_prompt": "你是海南省高标准农田数字化监管平台资金管理环节智能分析机器人。",
+        "temperature": 0.2,
+        "stream_to_output": true,
+        "stream_output_path": "result.analysis"
+      }
+    },
+    {
+      "id": "answer_output",
+      "type": "output",
+      "name": "匹配：最终回复",
+      "depends_on": [
+        "llm_analysis"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "result": {
+          "matched": true,
+          "classification": "匹配",
+          "funds_data_summary": "nodes.filter_funds_data.output",
+          "analysis": "nodes.llm_analysis.choices.0.message.content"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "final_select",
+      "type": "select",
+      "name": "选择最终输出",
+      "depends_on": [
+        "answer_output",
+        "reject_output"
+      ],
+      "inputs": {
+        "candidates": [
+          "nodes.answer_output.result",
+          "nodes.reject_output.result"
+        ]
+      },
+      "config": {}
+    }
+  ],
+  "output": {
+    "result": "nodes.final_select.result"
+  }
+}

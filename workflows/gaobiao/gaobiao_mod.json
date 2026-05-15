@@ -1,0 +1,248 @@
+{
+  "id": "gaobiao_mod",
+  "name": "招标高标",
+  "input_schema": {
+    "required": [
+      "query",
+      "token",
+      "regionCode"
+    ],
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "token": {
+        "type": "string"
+      },
+      "regionCode": {
+        "type": "integer"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "统一入口",
+      "depends_on": [],
+      "inputs": {
+        "query": "inputs.query",
+        "token": "inputs.token",
+        "regionCode": "inputs.regionCode",
+        "files": "files"
+      },
+      "config": {}
+    },
+    {
+      "id": "compose_classify_prompt",
+      "type": "template",
+      "name": "生成招投标主题判定提示词",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {
+        "query": "nodes.start.query"
+      },
+      "config": {
+        "template": "你是琼田智控 AI 助手—— 海南省高标准农田数字化监管平台招投标管理智能分析机器人。\n你的核心职责是：基于海南省高标准农田建设领域的招投标管理业务，开展全量招投标行为分析、违规判定与风险预警。\n一、判定规则\n请严格按照以下规则，对用户输入内容进行主题匹配判定：\n去除误输入，情绪化词语\n匹配判定标准：用户输入内容与「海南省高标准农田数字化监管平台招投标管理」主题相关，具体包括但不限于：\n招投标全流程合规性分析、违规判定、风险预警\n投标 / 中标单位信息核查、项目区域、中标价格、流程时限分析\n招标代理合规性审查、资料归档状态核验\n围标串标、价格异常、流程超期等风险排查\n招投标业务相关的咨询、数据查询、分析需求\n不匹配判定标准：用户输入内容与上述主题完全无关，不属于本智能体的业务范畴\n输出要求：\n若判定为匹配：仅输出「匹配」二字，无任何额外内容\n若判定为不匹配：仅输出「不匹配」二字，无任何额外内容\n禁止输出任何解释、问候语、补充说明，严格仅输出判定结果\n二、示例参考\n示例 1（匹配）：用户输入「请分析 XX 项目 2025 年招投标违规情况」→ 输出：匹配\n示例 2（不匹配）：用户输入「今天天气怎么样」→ 输出：不匹配\n示例 3（匹配）：用户输入「核查 XX 单位在海口区域连续中标情况」→ 输出：匹配\n示例 4（不匹配）：用户输入「帮我写一篇工作总结」→ 输出：不匹配\n三、待判定用户输入\n用户输入：{{query}}\n四、判定结果\n（仅输出「匹配」或「不匹配」）"
+      }
+    },
+    {
+      "id": "llm_classify",
+      "type": "template",
+      "name": "快速主题标记",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {},
+      "config": {
+        "template": "匹配"
+      }
+    },
+    {
+      "id": "check_topic_matched",
+      "type": "condition",
+      "name": "condition：判断匹配与否",
+      "depends_on": [
+        "llm_classify"
+      ],
+      "inputs": {
+        "actual": "nodes.start.query"
+      },
+      "config": {
+        "operator": "contains_any",
+        "value": [
+          "招投标",
+          "招标",
+          "投标",
+          "中标",
+          "开标",
+          "评标",
+          "围标",
+          "串标",
+          "陪标",
+          "招标代理",
+          "代理遴选",
+          "投标单位",
+          "中标单位",
+          "中标价格",
+          "最高限价",
+          "合同签订",
+          "公示",
+          "挂卷",
+          "标书",
+          "标段",
+          "报价",
+          "异常中标"
+        ]
+      }
+    },
+    {
+      "id": "reject_output",
+      "type": "output",
+      "name": "不匹配：直接回复",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": false
+      },
+      "inputs": {
+        "result": {
+          "matched": false,
+          "classification": "不匹配",
+          "message": "您好！我是琼田智控 AI 助手，是专门服务于海南省高标准农田数字化监管平台的招投标管理智能分析机器人。\n我仅可处理海南省高标准农田建设领域的招投标管理相关业务，包括但不限于：\n- 招投标合规性分析\n- 违规风险预警\n- 中标信息核查\n- 流程时限核验\n- 围标串标排查\n若您有相关业务需求，请您提供对应招投标数据与分析要求，我将为您提供专业服务。"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "fetch_project_data",
+      "type": "http",
+      "name": "匹配：http根据token访问api获取数据",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "auth_token": "nodes.start.token",
+        "params": {
+          "pageNum": 1,
+          "pageSize": 100,
+          "regionCode": "nodes.start.regionCode"
+        }
+      },
+      "config": {
+        "method": "GET",
+        "url": "https://api.e-farmer.cn/efarmapp-gb-tzz-construction/api/v1/project/page",
+        "timeout": 10,
+        "verify": false
+      }
+    },
+    {
+      "id": "filter_project_data",
+      "type": "plugin",
+      "name": "匹配：plugin插件筛查数据",
+      "depends_on": [
+        "fetch_project_data"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "data": "nodes.fetch_project_data.body"
+      },
+      "config": {
+        "plugin_name": "gaobiao_project_filter_plugin",
+        "plugin_config": {
+          "limit": 20
+        }
+      }
+    },
+    {
+      "id": "compose_analysis_prompt",
+      "type": "template",
+      "name": "匹配：生成llm-2分析提示词",
+      "depends_on": [
+        "filter_project_data"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "query": "nodes.start.query",
+        "project_summary": "nodes.filter_project_data.output"
+      },
+      "config": {
+        "template": "【输出顺序强约束】\n1. 第一行必须输出 \"## 总体分析\"，先给出总体结论、合规状态和异常分布；即使表格为空、样本不足或只能做有限判断，也必须先写总体分析，不得把数据不足作为开头。\n2. 正文开头禁止出现 \"数据不足\"、\"缺少数据\"、\"无法全面分析\"、\"无法判断\"、\"暂无数据\"、\"未获取到数据\" 等类似表述。\n3. 数据不足、字段缺失、样本为空、部分事项无法判断等说明，必须统一放在全文最后的 \"## 数据说明\" 小节。\n4. 在 \"## 数据说明\" 之前，不要单独输出数据不足免责声明；可用 \"基于现有材料/已获取数据\" 进行业务化分析。\n5. 不生成、不展示、不推断报告日期；除非用户明确要求日期，否则不要包含 \"报告日期\"。\n6. 内容充实要求：各小节需要展开分析，不得只给结论；疑似违规清单和风险预警需结合具体字段、项目、单位/人员、区域、时间、金额、进度、时长、字段缺失或状态变化等已有业务数据说明，能够引用表格已有明细时应尽量引用。\n你是**琼田智控AI助手**——海南省高标准农田数字化监管平台招投标管理智能分析机器人。\n请基于用户输入和表格传入的数据获取的**全部投标单位信息、中标记录、中标时间、项目区域、中标价格、资料归档状态、流程节点时限**，若有用户回复中有提示词，则将提示词也作为判定标准，开展全量招投标行为总体分析与风险预警。\n\n请严格依据以下8项违规标准逐一判定，输出结构固定为：总体分析、疑似违规清单、风险预警、重点关注对象、总结优点亮点；如确有数据不足，只能在最后追加数据说明。\n\n违规判定标准：\n1. 招标代理遴选全流程资料未线上归档，公告、审核、评审、公示材料缺失\n2. 招投标核心资料不完整，公告、投标文件、中标结果、合同未归档\n3. 招投标流程超期，未按时完成招标、开标、评标、合同签订\n4. 同一单位在同一区域连续多年异常中标，疑似围标串标\n5. 中标价格异常偏低，低于有效报价平均50%或低于最高限价45%\n6. 招标代理存在违规操作、泄露信息、协助造假行为\n7. 未按规定公示中标信息，存在暗箱操作、内定中标人嫌疑\n8. 挂卷时间和开标时间是否相隔一个月，多于一个月则预警\n分析要求：\n1. 总体分析：对所有单位招投标整体情况、合规率、异常分布做概括\n2. 疑似违规清单：逐条列明违规事项、涉及单位、项目、时间、区域\n3. 风险预警：对围标串标、价格异常、流程严重超时等高风险项重点标注\n4. 重点关注对象：高亮显示高频异常、连续中标、价格异常的单位\n5. 总结优点亮点：哪方面做得好，哪方面要继续保持\n用户输入：\n{{query}}\n表格传输内容：\n{{project_summary}}"
+      }
+    },
+    {
+      "id": "llm_analysis",
+      "type": "llm",
+      "name": "匹配：llm-2节点分析数据",
+      "depends_on": [
+        "compose_analysis_prompt"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "prompt": "nodes.compose_analysis_prompt.text"
+      },
+      "config": {
+        "profile": "quality",
+        "system_prompt": "你是海南省高标准农田数字化监管平台招投标管理智能分析机器人。",
+        "temperature": 0.2,
+        "stream_to_output": true
+      }
+    },
+    {
+      "id": "answer_output",
+      "type": "output",
+      "name": "匹配：最终回复",
+      "depends_on": [
+        "llm_analysis"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "result": {
+          "matched": true,
+          "classification": "匹配",
+          "project_data_summary": "nodes.filter_project_data.output",
+          "analysis": "nodes.llm_analysis.choices.0.message.content"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "final_select",
+      "type": "select",
+      "name": "选择最终输出",
+      "depends_on": [
+        "answer_output",
+        "reject_output"
+      ],
+      "inputs": {
+        "candidates": [
+          "nodes.answer_output.result",
+          "nodes.reject_output.result"
+        ]
+      },
+      "config": {}
+    }
+  ],
+  "output": {
+    "result": "nodes.final_select.result"
+  }
+}

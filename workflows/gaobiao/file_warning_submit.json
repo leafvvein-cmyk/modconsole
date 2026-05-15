@@ -1,0 +1,167 @@
+{
+  "id": "file_warning_submit",
+  "name": "文件预警提交异步任务",
+  "input_schema": {
+    "required": ["files", "prompt"],
+    "properties": {
+      "files": { "type": "array" },
+      "token": { "type": "string" },
+      "download_dir": { "type": "string" },
+      "prompt": { "type": "string" },
+      "corpus_id": { "type": "string" },
+      "parse_save_dir": { "type": "string" },
+      "knowledge_base_url": { "type": "string" },
+      "knowledge_api_key": { "type": "string" },
+      "knowledge_profile": { "type": "string" },
+      "knowledge_task_type": { "type": "string" },
+      "knowledge_budget": { "type": "integer" }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "统一入口",
+      "depends_on": [],
+      "inputs": {
+        "files": "inputs.files",
+        "token": "inputs.token",
+        "download_dir": "inputs.download_dir",
+        "prompt": "inputs.prompt",
+        "corpus_id": "inputs.corpus_id",
+        "parse_save_dir": "inputs.parse_save_dir",
+        "knowledge_base_url": "inputs.knowledge_base_url",
+        "knowledge_api_key": "inputs.knowledge_api_key",
+        "knowledge_profile": "inputs.knowledge_profile",
+        "knowledge_task_type": "inputs.knowledge_task_type",
+        "knowledge_budget": "inputs.knowledge_budget"
+      },
+      "config": {}
+    },
+    {
+      "id": "prepare_request",
+      "type": "file_warning_prepare",
+      "name": "生成自动 corpus_id",
+      "depends_on": ["start"],
+      "inputs": {
+        "files": "nodes.start.files",
+        "corpus_id": "nodes.start.corpus_id",
+        "download_dir": "nodes.start.download_dir",
+        "parse_save_dir": "nodes.start.parse_save_dir"
+      },
+      "config": {}
+    },
+    {
+      "id": "download_files",
+      "type": "plugin",
+      "name": "根据文件列表批量下载文件",
+      "depends_on": ["prepare_request"],
+      "inputs": {
+        "files": "nodes.start.files",
+        "save_dir": "nodes.prepare_request.download_dir",
+        "auth_token": "nodes.start.token"
+      },
+      "config": {
+        "plugin_name": "batch_download_files_plugin",
+        "overwrite": true,
+        "timeout": 120,
+        "verify": false
+      }
+    },
+    {
+      "id": "parse_documents",
+      "type": "batch_document_parse",
+      "name": "批量解析文档并保存本地",
+      "depends_on": ["download_files"],
+      "inputs": {
+        "files": "nodes.download_files.files",
+        "save_dir": "nodes.prepare_request.parse_save_dir"
+      },
+      "config": {
+        "base_url": "http://172.16.123.205:8004",
+        "enable_ocr": true,
+        "enable_tables": false,
+        "include_doc_json": false,
+        "poll_interval_seconds": 2,
+        "max_wait_seconds": 180,
+        "delete_after_read": false,
+        "delete_remote_job": false,
+        "save_dir": ".runtime/file_warning_parsed_results",
+        "timeout": 60
+      }
+    },
+    {
+      "id": "register_corpus",
+      "type": "plugin",
+      "name": "注册解析结果目录为知识库",
+      "depends_on": ["parse_documents"],
+      "inputs": {
+        "corpus_id": "nodes.prepare_request.corpus_id",
+        "api_key": "nodes.start.knowledge_api_key",
+        "base_url": "nodes.start.knowledge_base_url",
+        "source_dir": "nodes.parse_documents.save_dir"
+      },
+      "config": {
+        "plugin_name": "knowledge_service_plugin",
+        "action": "register_corpus",
+        "base_url": "http://127.0.0.1:8011",
+        "api_key": "change-me",
+        "corpus_id": "file_warning_demo",
+        "source_dir": ".runtime/file_warning_parsed_results",
+        "name": "文件预警分析"
+      }
+    },
+    {
+      "id": "submit_knowledge_query",
+      "type": "plugin",
+      "name": "异步提交知识库分析任务",
+      "depends_on": ["register_corpus"],
+      "inputs": {
+        "corpus_id": "nodes.prepare_request.corpus_id",
+        "question": "nodes.start.prompt",
+        "api_key": "nodes.start.knowledge_api_key",
+        "base_url": "nodes.start.knowledge_base_url",
+        "profile": "nodes.start.knowledge_profile",
+        "task_type": "nodes.start.knowledge_task_type",
+        "budget": "nodes.start.knowledge_budget"
+      },
+      "config": {
+        "plugin_name": "knowledge_service_plugin",
+        "action": "submit_query",
+        "base_url": "http://127.0.0.1:8011",
+        "api_key": "change-me",
+        "corpus_id": "file_warning_demo",
+        "question": "请基于该文件内容进行文件预警分析，并且只返回合法JSON，不要输出Markdown。JSON格式固定为：{\"summary\":\"...\",\"risk_level\":\"高|中|低\",\"warnings\":[\"...\"],\"missing_items\":[\"...\"],\"time_conflicts\":[\"...\"],\"evidence\":[\"...\"]}。重点检查资料缺失、关键字段异常、时间逻辑冲突和需要人工复核的风险；没有就返回空数组。",
+        "profile": "generic",
+        "task_type": "extract_facts",
+        "processing_mode": "raw_llm",
+        "top_k": 20,
+        "budget": 12000,
+        "answer_mode": "llm"
+      }
+    },
+    {
+      "id": "final_output",
+      "type": "output",
+      "name": "返回异步任务信息",
+      "depends_on": ["submit_knowledge_query"],
+      "inputs": {
+        "result": {
+          "corpus_id": "nodes.prepare_request.corpus_id",
+          "download_dir": "nodes.prepare_request.download_dir",
+          "parse_save_dir": "nodes.prepare_request.parse_save_dir",
+          "download": "nodes.download_files",
+          "parse": "nodes.parse_documents",
+          "register": "nodes.register_corpus",
+          "submit_status": "nodes.submit_knowledge_query.status",
+          "job_id": "nodes.submit_knowledge_query.job_id",
+          "submit_response": "nodes.submit_knowledge_query.response"
+        }
+      },
+      "config": {}
+    }
+  ],
+  "output": {
+    "result": "nodes.final_output.result"
+  }
+}

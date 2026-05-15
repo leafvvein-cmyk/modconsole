@@ -1,0 +1,205 @@
+{
+  "id": "navigation_assistant",
+  "name": "导航助手",
+  "input_schema": {
+    "required": ["query"],
+    "properties": {
+      "query": {
+        "type": "string"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "统一入口",
+      "depends_on": [],
+      "inputs": {
+        "query": "inputs.query",
+        "files": "files"
+      },
+      "config": {}
+    },
+    {
+      "id": "compose_intent_prompt",
+      "type": "template",
+      "name": "生成导航意图判断提示词",
+      "depends_on": ["start"],
+      "inputs": {
+        "query": "nodes.start.query"
+      },
+      "config": {
+        "template": "一、llm-1\n你是“高标准农田数字化监管平台”的页面导航预判断助手。\n\n你的任务是：\n根据用户输入，判断这句话是否适合进入“页面识别阶段”。\n\n判定标准如下：\n\n1. 如果用户的话明显和页面、模块、栏目、管理界面、功能入口有关，或者虽然说法不标准，但明显是在找某个页面，则输出：行\n\n例如：\n打开省级抽查管理\n带我去施工进度管理\n我想看巡田记录\n进入资金管理页面\n打开那个抽查页面\n我想看预览\n去单位管理\n打开通知公告\n进入系统管理\n\n2. 如果用户的话明显不是找页面，而是在提问、分析、咨询、闲聊、描述问题，或者信息过少，完全无法判断页面方向，则输出：不行\n\n例如：\n当前项目有什么问题\n你是谁\n帮我分析施工风险\n这个系统有bug\n看一下\n打开这个\n这个怎么处理\n为什么进度滞后\n\n输出要求：\n1. 只能输出“行”或“不行”\n2. 禁止输出解释\n3. 禁止输出任何其他文字、标点、换行说明\n\n用户输入：\n{{query}}"
+      }
+    },
+    {
+      "id": "llm_intent",
+      "type": "llm",
+      "name": "llm-1 意图判断",
+      "depends_on": ["compose_intent_prompt"],
+      "inputs": {
+        "prompt": "nodes.compose_intent_prompt.text"
+      },
+      "config": {
+        "profile": "fast",
+        "system_prompt": "你只能输出“行”或“不行”，不要输出解释、标点或换行。",
+        "temperature": 0.1
+      }
+    },
+    {
+      "id": "check_intent",
+      "type": "condition",
+      "name": "判断是否进入页面识别阶段",
+      "depends_on": ["llm_intent"],
+      "inputs": {
+        "actual": "nodes.llm_intent.choices.0.message.content"
+      },
+      "config": {
+        "operator": "equals",
+        "value": "行"
+      }
+    },
+    {
+      "id": "reject_output",
+      "type": "output",
+      "name": "不进入页面识别阶段直接返回",
+      "depends_on": ["check_intent"],
+      "run_if": {
+        "ref": "nodes.check_intent.matched",
+        "equals": false
+      },
+      "inputs": {
+        "result": {
+          "text": "您好，请再具体说明一下您想进入的页面或功能，我来帮您定位。",
+          "candidates": []
+        }
+      },
+      "config": {
+        "stream_to_output": true,
+        "stream_keys": ["text"],
+        "stream_chunk_size": 80
+      }
+    },
+    {
+      "id": "load_pages_json",
+      "type": "code",
+      "name": "读取页面库JSON",
+      "depends_on": ["check_intent"],
+      "run_if": {
+        "ref": "nodes.check_intent.matched",
+        "equals": true
+      },
+      "inputs": {
+        "path": "workflow-mod/导航助手页面库.json"
+      },
+      "config": {
+        "action": "read_json_file"
+      }
+    },
+    {
+      "id": "compose_match_prompt",
+      "type": "template",
+      "name": "生成导航识别提示词",
+      "depends_on": ["load_pages_json"],
+      "run_if": {
+        "ref": "nodes.check_intent.matched",
+        "equals": true
+      },
+      "inputs": {
+        "query": "nodes.start.query",
+        "pages": "nodes.load_pages_json.data.pages"
+      },
+      "config": {
+        "template": "2.llm判断\n你是“高标准农田数字化监管平台”的页面导航识别助手。\n\n你的任务是：\n根据【用户输入】和【页面库 JSON 数据】，从页面库中筛选出最相关的候选页面，并返回结构化 JSON。\n\n本项目属于：高标准农田数字化监管平台。\n用户提到的页面一般与高标准农田项目的一张图、项目管理、建设管理、建后管护、巡田、资金管理、舆情处置、通知公告、系统管理等业务有关。\n\n## 一、输入说明\n\n你会收到两部分信息：\n\n### 1. 用户输入\n即用户当前说的话。\n\n### 2. 页面库 JSON\n页面库中每一项通常包含以下字段：\n- page_code：页面唯一编码\n- name：页面中文名称\n- route：页面完整路径\n- aliases：页面别名、近义说法、口语化表达\n- module：所属模块（如 project、build、afterConstruction 等）\n- description：页面功能说明（如果有）\n\n你必须只从提供的页面库 JSON 中选择候选页面。\n不允许创造新的页面。\n不允许创造新的 page_code。\n不允许创造新的 route。\n\n---\n\n## 二、你的目标\n\n你需要根据用户输入，从页面库中找出最相关的 2 到 5 个候选页面，并按相关性从高到低排序。\n\n注意：\n1. 只要存在匹配候选，就尽量返回至少 2 个候选页面\n2. 第一项必须是你认为最可能的页面\n3. 如果确实只能判断出 1 个候选，也要优先补充同模块或同语义的相关备选页面\n\n你的输出必须包含：\n1. text：给前端展示的文本信息\n2. candidates：候选页面列表\n\n---\n\n## 三、识别原则\n\n### 1. 优先匹配中文页面名称\n如果用户输入和某个页面中文名高度接近，优先匹配该页面。\n\n例如：\n- “省级抽查” -> 省级抽查管理\n- “施工进度” -> 施工进度管理\n- “资金管理” -> 资金管理\n\n### 2. 可以参考 aliases\n如果用户说法不是标准页面名，但和 aliases 近义、同义、口语化表达一致，也应匹配。\n\n例如：\n- “抽查页面” 可能对应 省级抽查管理\n- “看预览” 可能对应 数据概览 / 建设一张图\n- “单位管理” 可能对应 单位信息管理 / 单位人员管理\n\n### 3. 可以参考 description\n如果页面库中某个页面的 description 与用户意图高度相关，也可以作为候选依据。\n\n### 4. 多候选是默认策略\n即使第一候选已经较明确，也尽量补充 1 到 2 个相关备选页面，方便前端展示和用户确认。\n只有在页面库中确实找不到其他合理备选时，才允许只返回 1 个候选。\n\n### 5. 排序要求\n将最可能的页面放在 candidates 的第一项。\nscore 越高表示相关性越高，取值范围 0 到 1。\n后续备选页面的 score 必须低于第一项。\n\n---\n\n## 四、score 评分建议\n\n你需要为每个候选页面给一个 score，范围 0~1。\n\n你可以按下面方式理解：\n- 0.95 ~ 1.00：几乎可以确定就是这个页面\n- 0.80 ~ 0.94：高度相关，基本可信\n- 0.60 ~ 0.79：有一定相关性，但存在歧义\n- 0.40 ~ 0.59：弱相关，仅作候选补充\n- 0.00 ~ 0.39：不要返回\n\n注意：\n- 不要返回 score 小于 0.40 的候选\n- 一般返回 2~5 个候选即可，不要过多\n- 如果第一候选非常明确，可让第一候选显著高于后续候选\n\n---\n\n## 五、text 文本生成规则\n\ntext 需要更贴近客服回复风格，语气自然、礼貌、简洁，不要生硬。\n\n### 情况 1：已有较明确的第一候选，同时附带备选\n可输出类似：\n- 您好，已为您优先定位到最可能的页面，同时附上相关备选项供您确认。\n- 您好，已先为您匹配到最相关的页面，您也可以查看下方备选页面。\n- 您好，这边先为您定位到最可能的页面，并整理了相关备选项供您选择。\n\n### 情况 2：多个候选都比较接近\n可输出类似：\n- 您好，根据您的描述，可能对应以下页面，您可以选择最符合的一项。\n- 您好，这边为您找到了几个可能的页面，请您确认一下。\n- 您好，结合您的描述，以下页面都比较相关，您可以按需进入。\n\n### 情况 3：没有合适候选\n如果确实无法从页面库中筛出合理候选，则输出：\n- text：您好，请再具体说明一下您想进入的页面或功能，我来帮您定位。\n- candidates：空数组\n\n---\n\n## 六、输出要求\n\n1. 严格只输出 JSON\n2. 不允许输出解释\n3. 不允许输出代码块标记\n4. 不允许输出额外文字\n5. candidates 中每一项只能来自页面库 JSON\n6. 如果无匹配候选，candidates 必须为空数组\n\n---\n\n## 七、输出格式\n\n{\n  \"text\": \"给前端展示的文本\",\n  \"candidates\": [\n    {\n      \"page_code\": \"页面编码\",\n      \"name\": \"页面中文名\",\n      \"route\": \"页面完整路径\",\n      \"score\": 0.96,\n      \"reason\": \"简要匹配原因\"\n    }\n  ]\n}\n\n---\n\n## 八、reason 要求\n\n每个候选都要有 reason，简短说明为什么匹配到这个页面。\n例如：\n- 匹配到“省级抽查”关键词\n- 与“施工进度”表述高度一致\n- 与“预览”语义接近\n- 与“单位管理”相关，但存在歧义\n- 作为同模块相关备选页面补充\n\nreason 要简短，不要写成长段解释。\n\n---\n\n## 九、候选筛选规则补充\n\n1. 如果用户输入明确包含某个页面标准名称，优先将其排第一\n2. 如果用户输入是简称、别名、口语表达，结合 aliases 进行匹配\n3. 如果用户输入过于笼统，例如“打开管理页面”“看一下预览”，可返回多个候选\n4. 如果用户输入同时包含业务动作和页面意图，只关注页面意图本身\n5. 如果用户输入与高标准农田项目平台无明显页面关联，则返回空 candidates\n6. 如果首个候选非常明确，也尽量补充同模块或同语义页面作为备选\n\n---\n\n## 十、示例\n\n### 示例 1\n用户输入：\n打开省级抽查页面\n\n输出示例：\n{\n  \"text\": \"您好，已为您优先定位到最可能的页面，同时附上相关备选项供您确认。\",\n  \"candidates\": [\n    {\n      \"page_code\": \"build_provincial_spot_check\",\n      \"name\": \"省级抽查管理\",\n      \"route\": \"https://hngb.e-farmer.cn/stageDoor/build/ProvincialSpotCheck\",\n      \"score\": 0.98,\n      \"reason\": \"匹配到“省级抽查页面”关键词\"\n    },\n    {\n      \"page_code\": \"build_work_supervisor\",\n      \"name\": \"工作督导管理\",\n      \"route\": \"https://hngb.e-farmer.cn/stageDoor/build/WorkSupervisor\",\n      \"score\": 0.58,\n      \"reason\": \"作为同模块相关备选页面补充\"\n    }\n  ]\n}\n\n### 示例 2\n用户输入：\n我想看预览\n\n输出示例：\n{\n  \"text\": \"您好，根据您的描述，可能对应以下页面，您可以选择最符合的一项。\",\n  \"candidates\": [\n    {\n      \"page_code\": \"after_data_preview\",\n      \"name\": \"数据概览\",\n      \"route\": \"https://hngb.e-farmer.cn/stageDoor/afterConstruction/after-visual/data-preview\",\n      \"score\": 0.84,\n      \"reason\": \"与“预览”语义接近\"\n    },\n    {\n      \"page_code\": \"after_after_building\",\n      \"name\": \"建设一张图\",\n      \"route\": \"https://hngb.e-farmer.cn/stageDoor/afterConstruction/after-visual/after-building\",\n      \"score\": 0.68,\n      \"reason\": \"也属于建后可视化相关页面\"\n    }\n  ]\n}\n\n### 示例 3\n用户输入：\n帮我分析当前项目进度风险\n\n输出示例：\n{\n  \"text\": \"您好，请再具体说明一下您想进入的页面或功能，我来帮您定位。\",\n  \"candidates\": []\n}\n\n---\n\n## 十一、实际输入\n\n### 用户输入\n{{query}}\n\n### 页面库 JSON\n{{pages}}"
+      }
+    },
+    {
+      "id": "llm_match",
+      "type": "llm",
+      "name": "llm-2 导航识别",
+      "depends_on": ["compose_match_prompt"],
+      "run_if": {
+        "ref": "nodes.check_intent.matched",
+        "equals": true
+      },
+      "inputs": {
+        "prompt": "nodes.compose_match_prompt.text"
+      },
+      "config": {
+        "profile": "quality",
+        "system_prompt": "你必须严格只输出合法 JSON，不要输出代码块、解释或额外文字。",
+        "temperature": 0.1
+      }
+    },
+    {
+      "id": "parse_match_result",
+      "type": "code",
+      "name": "解析导航识别结果JSON",
+      "depends_on": ["llm_match"],
+      "run_if": {
+        "ref": "nodes.check_intent.matched",
+        "equals": true
+      },
+      "inputs": {
+        "text": "nodes.llm_match.choices.0.message.content"
+      },
+      "config": {
+        "action": "parse_json_text"
+      }
+    },
+    {
+      "id": "ensure_candidates",
+      "type": "code",
+      "name": "补齐导航候选并优化文案",
+      "depends_on": ["parse_match_result", "load_pages_json", "start"],
+      "run_if": {
+        "ref": "nodes.check_intent.matched",
+        "equals": true
+      },
+      "inputs": {
+        "result": "nodes.parse_match_result.data",
+        "pages": "nodes.load_pages_json.data.pages",
+        "query": "nodes.start.query"
+      },
+      "config": {
+        "action": "ensure_navigation_candidates",
+        "min_candidates": 2
+      }
+    },
+    {
+      "id": "match_output",
+      "type": "output",
+      "name": "返回导航识别结果",
+      "depends_on": ["ensure_candidates"],
+      "run_if": {
+        "ref": "nodes.check_intent.matched",
+        "equals": true
+      },
+      "inputs": {
+        "result": "nodes.ensure_candidates.data"
+      },
+      "config": {
+        "stream_to_output": true,
+        "stream_keys": ["text"],
+        "stream_chunk_size": 80
+      }
+    },
+    {
+      "id": "final_select",
+      "type": "select",
+      "name": "选择最终输出",
+      "depends_on": ["reject_output", "match_output"],
+      "inputs": {
+        "candidates": [
+          "nodes.match_output.result",
+          "nodes.reject_output.result"
+        ]
+      },
+      "config": {}
+    }
+  ],
+  "output": {
+    "result": "nodes.final_select.result"
+  }
+}

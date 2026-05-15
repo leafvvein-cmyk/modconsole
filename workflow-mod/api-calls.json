@@ -1,0 +1,289 @@
+{
+  "base_url": "http://172.16.123.205:8004",
+  "flow": [
+    "GET /healthz checks whether the backend is reachable.",
+    "POST /v1/parse_async uploads a PDF/DOCX as raw binary and returns job_id.",
+    "GET /v1/jobs/{job_id} polls the async job until completed or failed.",
+    "GET /v1/jobs/{job_id}/result gets the final parsing result.",
+    "DELETE /v1/jobs/{job_id} deletes a job and its server-side files."
+  ],
+  "endpoints": [
+    {
+      "name": "health_check",
+      "method": "GET",
+      "url": "http://172.16.123.205:8004/healthz",
+      "request": {
+        "headers": {},
+        "query": {},
+        "body": null
+      },
+      "success_response_json": {
+        "status": "ok",
+        "device": "cuda",
+        "storage_root": "/media/yuzheng/Knowledgebase/Docling",
+        "upload_dir": "/media/yuzheng/Knowledgebase/Docling/uploads",
+        "max_concurrency": 3,
+        "max_upload_mb": 1024,
+        "max_pages": 5000,
+        "auto_split_enabled": true,
+        "auto_split_page_threshold": 60,
+        "auto_split_chunk_size": 30,
+        "artifacts_path": null,
+        "jobs_dir": "/media/yuzheng/Knowledgebase/Docling/jobs",
+        "chunks_dir": "/media/yuzheng/Knowledgebase/Docling/chunks",
+        "results_dir": "/media/yuzheng/Knowledgebase/Docling/results",
+        "log_dir": "/media/yuzheng/Knowledgebase/Docling/logs",
+        "job_count": 0
+      }
+    },
+    {
+      "name": "submit_parse_job_pdf",
+      "method": "POST",
+      "url": "http://172.16.123.205:8004/v1/parse_async?enable_ocr=true&enable_tables=false&include_doc_json=false",
+      "request": {
+        "headers": {
+          "Content-Type": "application/octet-stream",
+          "X-Filename": "report.pdf"
+        },
+        "query": {
+          "enable_ocr": true,
+          "enable_tables": false,
+          "include_doc_json": false
+        },
+        "body": {
+          "type": "raw_binary",
+          "description": "Raw bytes of report.pdf. Do not use multipart/form-data.",
+          "curl_body": "--data-binary @report.pdf"
+        }
+      },
+      "success_response_json": {
+        "job_id": "9a2b3c4d5e6f7890abcdef1234567890",
+        "status": "queued",
+        "message": "Job created"
+      },
+      "error_response_json_examples": [
+        {
+          "status_code": 400,
+          "json": {
+            "detail": "Missing filename. Set header X-Filename."
+          }
+        },
+        {
+          "status_code": 400,
+          "json": {
+            "detail": "Unsupported file type. Supported extensions: .pdf, .docx."
+          }
+        },
+        {
+          "status_code": 400,
+          "json": {
+            "detail": "Request body is empty."
+          }
+        },
+        {
+          "status_code": 413,
+          "json": {
+            "detail": "File too large: 1234567890 bytes > 1073741824 bytes."
+          }
+        }
+      ]
+    },
+    {
+      "name": "submit_parse_job_docx",
+      "method": "POST",
+      "url": "http://172.16.123.205:8004/v1/parse_async?enable_ocr=false&enable_tables=true&include_doc_json=false",
+      "request": {
+        "headers": {
+          "Content-Type": "application/octet-stream",
+          "X-Filename": "contract.docx"
+        },
+        "query": {
+          "enable_ocr": false,
+          "enable_tables": true,
+          "include_doc_json": false
+        },
+        "body": {
+          "type": "raw_binary",
+          "description": "Raw bytes of contract.docx. Do not use multipart/form-data.",
+          "curl_body": "--data-binary @contract.docx"
+        }
+      },
+      "success_response_json": {
+        "job_id": "9a2b3c4d5e6f7890abcdef1234567890",
+        "status": "queued",
+        "message": "Job created"
+      }
+    },
+    {
+      "name": "submit_parse_job_with_doc_json",
+      "method": "POST",
+      "url": "http://172.16.123.205:8004/v1/parse_async?enable_ocr=true&enable_tables=true&include_doc_json=true",
+      "request": {
+        "headers": {
+          "Content-Type": "application/octet-stream",
+          "X-Filename": "report.pdf"
+        },
+        "query": {
+          "enable_ocr": true,
+          "enable_tables": true,
+          "include_doc_json": true
+        },
+        "body": {
+          "type": "raw_binary",
+          "description": "Raw bytes of report.pdf. doc_json will be included in result.",
+          "curl_body": "--data-binary @report.pdf"
+        }
+      },
+      "success_response_json": {
+        "job_id": "9a2b3c4d5e6f7890abcdef1234567890",
+        "status": "queued",
+        "message": "Job created"
+      }
+    },
+    {
+      "name": "get_job_status",
+      "method": "GET",
+      "url": "http://172.16.123.205:8004/v1/jobs/9a2b3c4d5e6f7890abcdef1234567890",
+      "request": {
+        "headers": {},
+        "path_params": {
+          "job_id": "9a2b3c4d5e6f7890abcdef1234567890"
+        },
+        "query": {},
+        "body": null
+      },
+      "running_response_json": {
+        "job_id": "9a2b3c4d5e6f7890abcdef1234567890",
+        "status": "running",
+        "filename": "report.pdf",
+        "created_at": 1710000000.123,
+        "updated_at": 1710000010.456,
+        "progress_stage": "processing",
+        "progress_current": 1,
+        "progress_total": 3,
+        "progress_message": "Processing chunk 1/3",
+        "result_ready": false,
+        "expires_at": null,
+        "error": null
+      },
+      "completed_response_json": {
+        "job_id": "9a2b3c4d5e6f7890abcdef1234567890",
+        "status": "completed",
+        "filename": "report.pdf",
+        "created_at": 1710000000.123,
+        "updated_at": 1710000120.456,
+        "progress_stage": "completed",
+        "progress_current": 3,
+        "progress_total": 3,
+        "progress_message": "Job completed",
+        "result_ready": true,
+        "expires_at": 1710003720.456,
+        "error": null
+      },
+      "failed_response_json": {
+        "job_id": "9a2b3c4d5e6f7890abcdef1234567890",
+        "status": "failed",
+        "filename": "report.pdf",
+        "created_at": 1710000000.123,
+        "updated_at": 1710000010.456,
+        "progress_stage": "failed",
+        "progress_current": 0,
+        "progress_total": 1,
+        "progress_message": "Job failed",
+        "result_ready": false,
+        "expires_at": 1710003610.456,
+        "error": "Specific backend error message"
+      }
+    },
+    {
+      "name": "get_job_result",
+      "method": "GET",
+      "url": "http://172.16.123.205:8004/v1/jobs/9a2b3c4d5e6f7890abcdef1234567890/result?delete_after_read=true",
+      "request": {
+        "headers": {},
+        "path_params": {
+          "job_id": "9a2b3c4d5e6f7890abcdef1234567890"
+        },
+        "query": {
+          "delete_after_read": true
+        },
+        "body": null
+      },
+      "success_response_json": {
+        "filename": "report.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "elapsed_seconds": 12.345,
+        "page_count": 10,
+        "markdown": "# Document title\n\nParsed markdown content...",
+        "doc_json": null,
+        "errors": [],
+        "chunked": false,
+        "chunk_count": 1
+      },
+      "success_response_with_doc_json": {
+        "filename": "report.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "elapsed_seconds": 12.345,
+        "page_count": 10,
+        "markdown": "# Document title\n\nParsed markdown content...",
+        "doc_json": {
+          "schema_name": "DoclingDocument",
+          "name": "report"
+        },
+        "errors": [],
+        "chunked": false,
+        "chunk_count": 1
+      },
+      "chunked_pdf_response_json": {
+        "filename": "large.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "elapsed_seconds": 88.21,
+        "page_count": 120,
+        "markdown": "Merged markdown content from all chunks...",
+        "doc_json": null,
+        "errors": [],
+        "chunked": true,
+        "chunk_count": 4
+      },
+      "error_response_json_examples": [
+        {
+          "status_code": 409,
+          "json": {
+            "detail": "Job is not completed yet."
+          }
+        },
+        {
+          "status_code": 404,
+          "json": {
+            "detail": "Result file not found."
+          }
+        }
+      ]
+    },
+    {
+      "name": "delete_job",
+      "method": "DELETE",
+      "url": "http://172.16.123.205:8004/v1/jobs/9a2b3c4d5e6f7890abcdef1234567890",
+      "request": {
+        "headers": {},
+        "path_params": {
+          "job_id": "9a2b3c4d5e6f7890abcdef1234567890"
+        },
+        "query": {},
+        "body": null
+      },
+      "success_response_json": {
+        "status": "deleted",
+        "job_id": "9a2b3c4d5e6f7890abcdef1234567890"
+      }
+    }
+  ],
+  "curl_examples": {
+    "health_check": "curl \"http://172.16.123.205:8004/healthz\"",
+    "submit_pdf": "curl -X POST \"http://172.16.123.205:8004/v1/parse_async?enable_ocr=true&enable_tables=false&include_doc_json=false\" -H \"Content-Type: application/octet-stream\" -H \"X-Filename: report.pdf\" --data-binary @report.pdf",
+    "submit_docx": "curl -X POST \"http://172.16.123.205:8004/v1/parse_async?enable_ocr=false&enable_tables=true&include_doc_json=false\" -H \"Content-Type: application/octet-stream\" -H \"X-Filename: contract.docx\" --data-binary @contract.docx",
+    "poll_job": "curl \"http://172.16.123.205:8004/v1/jobs/9a2b3c4d5e6f7890abcdef1234567890\"",
+    "get_result_and_delete": "curl \"http://172.16.123.205:8004/v1/jobs/9a2b3c4d5e6f7890abcdef1234567890/result?delete_after_read=true\"",
+    "delete_job": "curl -X DELETE \"http://172.16.123.205:8004/v1/jobs/9a2b3c4d5e6f7890abcdef1234567890\""
+  }
+}

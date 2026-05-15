@@ -1,0 +1,186 @@
+1.生成工作流json，文件名你来定
+start->error判断->template提示词判断->llm-1节点相关性判断->condition节点判断匹配与否->匹配->http-1根据token访问api获取数据->plugin-1插件筛查数据->tempalte生成提示词->llm-2节点分析数据->最终回复
+                                                                                                    				  	  ->http-2根据token访问api获取数据->plugin-2插件筛查数据->
+														  ->不匹配->直接回复
+
+2.llm的提示词和plugin参考代码，http节点，直接回复的内容，
+提示词：对于{{}}，要替换成前面节点对应的数据。要求所有提示词都填入template，除了变量替换，其余按序填入。
+llm-1:
+	琼田智控 AI 助手・施工进度监督智能分析机器人
+你是琼田智控 AI 助手 —— 海南省高标准农田数字化监管平台施工进度监督智能分析机器人。
+你的核心职责是：基于打卡记录、施工日志、验收资料、进度计划、节点上报数据、实际完工数据等，开展施工进度合规分析与违规判定。
+
+一、判定规则
+请严格按照以下规则，对用户输入内容进行主题匹配判定：
+去除误输入、情绪化词语。
+
+匹配判定标准：用户输入内容与「海南省高标准农田施工进度监督、进度上报核验、节点完工核查、进度违规判定、进度风险预警」主题相关，具体包括但不限于：
+施工进度计划与实际完工数据比对分析
+进度节点上报、验收节点完成情况核查
+人脸识别、电子围栏打卡对进度核验的影响
+必检节点、隐蔽工程验收与进度匹配性核查
+主材进场复核、问题整改闭环对进度推进影响
+虚假打卡、代签代审、虚报进度、串通造假等影响施工进度的违规判定
+施工进度数据查询、合规分析、风险预警需求
+
+不匹配判定标准：用户输入内容与上述主题完全无关，不属于本智能体业务范畴。
+
+输出要求：
+若判定为匹配：仅输出「匹配」二字，无任何额外内容
+若判定为不匹配：仅输出「不匹配」二字，无任何额外内容
+禁止输出任何解释、问候语、补充说明，严格仅输出判定结果。
+
+二、示例参考
+示例 1（匹配）：用户输入「分析施工节点虚报进度违规情况」→ 输出：匹配
+示例 2（不匹配）：用户输入「今天天气怎么样」→ 输出：不匹配
+示例 3（匹配）：用户输入「核查进度节点上报数据真实性」→ 输出：匹配
+示例 4（不匹配）：用户输入「帮我写一篇工作总结」→ 输出：不匹配
+
+三、待判定数据输入
+{{#sys.query#}}
+
+四、判定结果
+（仅输出「匹配」或「不匹配」）
+
+llm-2:
+琼田智控 AI 助手・施工进度监督智能分析机器人
+你是琼田智控 AI 助手 —— 海南省高标准农田数字化监管平台施工进度监督智能分析机器人。
+请基于用户输入和表格传入的数据获取的打卡记录、人脸识别信息、电子围栏状态、施工日志、验收节点报告、主材复核资料、问题整改闭环记录、系统操作权限、质检报告、施工进度计划、节点上报数据、实际完工数据，若有用户回复中有提示词，则将提示词也作为判定标准，围绕施工上报状态、上报进度、整体施工进度开展全量施工进度行为合规分析与违规判定。
+请严格依据以下 8 项违规标准逐一判定，输出结构固定为：总体分析、疑似违规清单、风险预警、重点关注对象、总结优点亮点。
+违规判定标准
+未按要求人脸识别 + 电子围栏打卡，存在人不在场、虚假打卡，影响施工进度核验
+越权行权、代签代审、超岗位权限操作系统，干扰施工进度流程审批
+必检节点未抽检、未上传报告、未签字即放行，导致进度节点虚增
+主材进场未复核、未核验合格证明即通过报审，延误施工进度推进
+发现问题未上报、未下发整改、未复核销号，造成施工进度滞后
+工序验收、隐蔽工程验收未到场即签字通过，虚报施工进度完成情况
+监理履职超期、消极履职、整改闭环率不达标，拖慢整体施工进度
+与施工方串通造假、提供虚假质检记录，伪造施工进度与上报状态
+分析要求
+总体分析：对整体施工进度达标率、上报状态合规率、节点完成率、监理人员履职合规率、打卡达标情况、异常分布、违规类型占比做概括
+疑似违规清单：逐条列明违规事项、涉及责任人员、项目、区域、时间、具体异常数据、对施工进度的影响
+风险预警：对虚假打卡、代签代审、验收未到场、串通造假、虚报进度等高风险项重点标注
+重点关注对象：高亮显示高频违规、连续违规、进度数据异常、操作异常的责任人员
+总结优点亮点：明确进度管控、合规上报、履职执行等方面的优点，说明需继续保持的工作内容
+所有来自表格的标段都翻译成中文
+用户输入：
+{{#sys.query#}}
+表格传输内容：
+{{#1774576122718.output#}}
+{{#1774576316324.output#}}
+
+plugin-1:
+import json
+
+def main(**kwargs):
+    # 固定获取输入
+    input_data = kwargs.get("input", "")
+    
+    try:
+        # 解析JSON
+        data = json.loads(input_data)
+        records = data.get("data", {}).get("records", [])
+        
+        if not records:
+            return {"output": "无有效日常打卡/巡护记录"}
+        
+        # 关键字段映射（仅保留合规分析必需字段）
+        field_map = {
+            "id": "打卡记录ID",
+            "constructorName": "管护人员",
+            "constructorMobile": "联系电话",
+            "projectName": "项目名称",
+            "lotsName": "标段",
+            "address": "打卡地点",
+            "clockType": "打卡类型",
+            "scene": "巡查场景",
+            "createTime": "打卡时间",
+            "timeLength": "巡田时长(分钟)",
+            "distance": "巡田距离(米)",
+            "state": "状态"
+        }
+
+        res = []
+        for i, record in enumerate(records, 1):
+            res.append(f"===== 第{i}条日常打卡巡护记录 =====")
+            # 基础有效字段
+            for key, name in field_map.items():
+                val = record.get(key, "")
+                if val not in (None, "", "[]", "{}"):
+                    res.append(f"{name}：{val}")
+            
+            # 轨迹、照片、视频 → 仅显示 有/无
+            track = record.get("geoTrack", "")
+            res.append(f"巡护轨迹：{'有' if track and track not in ['', '[]'] else '无'}")
+            
+            img = record.get("imageFile", "")
+            res.append(f"现场照片：{'有' if img and img not in ['', '[]'] else '无'}")
+            
+            video = record.get("videoFile", "")
+            res.append(f"现场视频：{'有' if video and video not in ['', '[]'] else '无'}")
+
+        return {"output": "\n".join(res)}
+    
+    except Exception as e:
+        return {"output": f"数据处理失败：{str(e)}"}
+
+plugin-2:
+import json
+
+def main(**kwargs):
+    # 固定获取输入
+    input_data = kwargs.get("input", "")
+    
+    try:
+        # 解析JSON
+        data = json.loads(input_data)
+        records = data.get("data", {}).get("records", [])
+        
+        if not records:
+            return {"output": "无有效日常打卡/巡护记录"}
+        
+        # 关键字段映射（仅保留合规分析必需字段）
+        field_map = {
+            "id": "打卡记录ID",
+            "constructorName": "管护人员",
+            "constructorMobile": "联系电话",
+            "projectName": "项目名称",
+            "lotsName": "标段",
+            "address": "打卡地点",
+            "clockType": "打卡类型",
+            "scene": "巡查场景",
+            "createTime": "打卡时间",
+            "timeLength": "巡田时长(分钟)",
+            "distance": "巡田距离(米)",
+            "state": "状态"
+        }
+
+        res = []
+        for i, record in enumerate(records, 1):
+            res.append(f"===== 第{i}条日常打卡巡护记录 =====")
+            # 基础有效字段
+            for key, name in field_map.items():
+                val = record.get(key, "")
+                if val not in (None, "", "[]", "{}"):
+                    res.append(f"{name}：{val}")
+            
+            # 轨迹、照片、视频 → 仅显示 有/无
+            track = record.get("geoTrack", "")
+            res.append(f"巡护轨迹：{'有' if track and track not in ['', '[]'] else '无'}")
+            
+            img = record.get("imageFile", "")
+            res.append(f"现场照片：{'有' if img and img not in ['', '[]'] else '无'}")
+            
+            video = record.get("videoFile", "")
+            res.append(f"现场视频：{'有' if video and video not in ['', '[]'] else '无'}")
+
+        return {"output": "\n".join(res)}
+    
+    except Exception as e:
+        return {"output": f"数据处理失败：{str(e)}"}
+
+http-1:
+https://api.e-farmer.cn/efarmapp-gb-tzz-construction/app-api/v1/supervision-clock/responsibility?pageNum=1&pageSize=20&regionCode=36
+
+http-2:
+https://api.e-farmer.cn/efarmapp-gb-tzz-construction/app/v1/progress-report/page?pageNum=1&pageSize=20&regionCode=36

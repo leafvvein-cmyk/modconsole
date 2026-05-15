@@ -1,0 +1,174 @@
+start->error判断和llm-1节点相关性判断->condition节点判断匹配与否->匹配->http根据token访问api获取数据->plugin插件筛查数据->llm-2节点分析数据->最终回复
+                                                                                                      ->不匹配->直接回复
+2.llm的提示词和plugin参考代码，http节点，直接回复的内容，
+提示词：对于{{}}，要替换成前面节点对应的数据。要求所有提示词都填入template，除了变量替换，其余按序填入。
+
+llm-1:
+你是琼田智控 AI 助手 —— 海南省高标准农田数字化监管平台智能分析机器人。
+你的核心职责是：识别用户输入内容是否与 海南省高标准农田数字化监管平台时间节点管理 的合规性判定、资料核查、违规分析业务相关。
+一、判定规则
+请严格按照以下规则，对用户输入内容进行主题匹配判定：
+去除误输入，情绪化词语
+匹配判定标准：用户输入内容与「海南省高标准农田数字化监管平台时间节点管理」主题相关，具体包括但不限于：
+1、项目节点执行顺序合规性判断
+2、节点未完成时下一节点启动情况核查
+3、节点预警期完成情况核查
+4、节点计划与实际完成时间合规性判断
+5、前后节点起止时间逻辑核查
+不匹配判定标准：用户输入内容与上述主题完全无关，不属于本智能体的业务范畴
+输出要求：
+若判定为匹配：仅输出「匹配」二字，无任何额外内容
+若判定为不匹配：仅输出「不匹配」二字，无任何额外内容
+禁止输出任何解释、问候语、补充说明，严格仅输出判定结果
+二、示例参考
+示例 1（匹配）：用户输入「请检查项目节点是否按顺序执行」→ 输出：匹配
+示例 2（不匹配）：用户输入「今天天气怎么样」→ 输出：不匹配
+示例 3（匹配）：用户输入「节点是否超过计划完成时间」→ 输出：匹配
+示例 4（不匹配）：用户输入「帮我写一篇工作总结」→ 输出：不匹配
+三、待判定用户输入
+{{#sys.query#}}
+四、判定结果
+（仅输出「匹配」或「不匹配」）
+
+
+llm-2:
+你是琼田智控 AI 助手——海南省高标准农田数字化监管平台招投标管理智能分析机器人。
+请基于用户输入和表格传入的各项目节点（项目前期设计招投标、实地勘测、工程设计、施工单位招投标、监理单位招投标、竣工验收）的完成状态、开始时间、完成时间、计划完成时间、预警期信息，若有提示词则纳入判定标准，开展时间节点管理模块全量合规性分析、违规判定与风险预警。
+请严格依据以下5项违规标准逐一判定，输出结构固定为：总体分析、疑似违规清单、风险预警、重点关注对象、总结优点亮点。
+违规判定标准：
+1、各节点未按“项目前期设计招投标→实地勘测→工程设计→施工单位招投标→监理单位招投标→竣工验收”顺序执行
+2、任一节点未完成时，其下一节点已开始、提交或完成
+3、任一节点进入预警期后仍未完成
+4、任一节点超过计划完成时间未完成，或实际完成时间晚于计划完成时间
+5、后一节点开始时间早于前一节点完成时间
+分析要求：
+1、总体分析：概括所有项目时间节点管理整体情况、合规率及异常分布（流程违规、超期违规、预警未完成等）
+2、疑似违规清单：逐条列明违规事项、涉及项目、违规节点、开始时间、计划完成时间、实际完成时间及违规详情
+3、风险预警：重点标注节点流程违规、超期、预警未完成、顺序混乱等高风险项
+4、重点关注对象：高亮多次违规、节点超期严重、流程混乱、预警未及时完成的项目及相关节点
+5、总结优点亮点：明确做得好的方面及需保持的内容
+如果要输出报告日期，就输出用户当前提问的日期
+用户输入：
+{{#sys.query#}}
+表格传输内容：
+{{#1775209262723.output#}}
+
+plugin:
+import json
+from datetime import datetime
+
+def main(**kwargs):
+    input_data = kwargs.get("input", "")
+    filters = kwargs.get("filters", {})
+
+    try:
+        data = json.loads(input_data)
+        records = data.get("data", {}).get("records", [])
+        
+        if not records:
+            return {"output": "无有效时间节点管理记录"}
+
+        # 统一过滤逻辑（保持模板不变）
+        name_key = filters.get("name", "").strip()
+        region = filters.get("regionName", "").strip()
+        status = filters.get("alertType", "").strip()
+        create_start = filters.get("createStart", "").strip()
+
+        filtered_records = []
+        for record in records:
+            if create_start and record.get("createTime", "") < create_start:
+                continue
+            filtered_records.append(record)
+
+        if not filtered_records:
+            return {"output": "未找到符合条件的时间节点管理记录"}
+
+        # ===================== 【核心】时间节点管理违规判定（5条规则）=====================
+        def check_node_violation(record):
+            # 字段映射（严格对应你提供的JSON）
+            dt = lambda s: datetime.strptime(s, "%Y-%m-%d") if s and len(str(s)) >= 10 else None
+            t1 = dt(record.get("surveyDesignTendersDate", "").strip())  # 项目前期设计招投标
+            t2 = dt(record.get("surveyDate", "").strip())                # 实地勘测
+            t3 = dt(record.get("projectDesignDate", "").strip())         # 工程设计
+            t4 = dt(record.get("constructionTendersDate", "").strip())   # 施工单位招投标
+            t5 = dt(record.get("supervisionTendersDate", "").strip())   # 监理单位招投标
+            t6 = dt(record.get("completionAcceptanceDate", "").strip()) # 竣工验收
+            alert_lead_time = record.get("alertLeadTime", 0)            # 预警期
+            nodes = [t1, t2, t3, t4, t5, t6]
+            node_names = [
+                "项目前期设计招投标",
+                "实地勘测",
+                "工程设计",
+                "施工单位招投标",
+                "监理单位招投标",
+                "竣工验收"
+            ]
+
+            # ===================== ① 节点必须严格按顺序执行 =====================
+            for i in range(len(nodes)-1):
+                prev = nodes[i]
+                next_node = nodes[i+1]
+                if prev and next_node and next_node < prev:
+                    return f"违规（{node_names[i+1]} 早于 {node_names[i]}，顺序错误）"
+
+            # ===================== ② 前一节点未完成 → 后一节点不得开始 =====================
+            for i in range(len(nodes)-1):
+                prev = nodes[i]
+                next_node = nodes[i+1]
+                if not prev and next_node:
+                    return f"违规（{node_names[i]} 未完成，{node_names[i+1]} 已开始）"
+
+            # ===================== ③ 进入预警期未完成 → 预警违规 =====================
+            now = datetime.now()
+            for i, node in enumerate(nodes):
+                if node and alert_lead_time and (node - now).days <= alert_lead_time and not node:
+                    return f"违规（{node_names[i]} 进入预警期未完成）"
+
+            # ===================== ④ 超过计划时间未完成 → 超期违规 =====================
+            for i, node in enumerate(nodes):
+                if node and now > node:
+                    return f"违规（{node_names[i]} 超期未完成）"
+
+            # ===================== ⑤ 后一节点开始时间 < 前一节点完成时间 → 流程违规 =====================
+            for i in range(len(nodes)-1):
+                prev = nodes[i]
+                next_node = nodes[i+1]
+                if prev and next_node and next_node < prev:
+                    return f"违规（{node_names[i+1]} 早于 {node_names[i]} 完成时间）"
+
+            # 全部通过
+            return "合规"
+
+        # ===================== 输出格式（与模板完全统一）=====================
+        field_map = {
+            "id": "节点ID",
+            "surveyDesignTendersDate": "项目勘测设计招投标",
+            "surveyDate": "实地勘测",
+            "projectDesignDate": "工程设计",
+            "constructionTendersDate": "施工单位招投标",
+            "supervisionTendersDate": "监理单位招投标",
+            "completionAcceptanceDate": "竣工验收",
+            "alertLeadTime": "预警时间(天)",
+            "alertType": "预警类型",
+            "regionCode": "行政区划编码",
+            "createTime": "创建时间"
+        }
+
+        res = []
+        for i, record in enumerate(filtered_records, 1):
+            res.append(f"===== 第{i}条时间节点记录 =====")
+            for key, name in field_map.items():
+                val = record.get(key, "")
+                if val not in (None, "", "[]", "{}", "null"):
+                    res.append(f"{name}：{val}")
+            # 判定结果
+            result = check_node_violation(record)
+            res.append(f"时间节点审核判定：{result}")
+
+        return {"output": "\n".join(res)}
+
+    except Exception as e:
+        return {"output": f"处理失败：{str(e)}"}
+
+http:
+https://api.e-farmer.cn/efarmapp-gb-tzz-construction/api/v1/time-node/page

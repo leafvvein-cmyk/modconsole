@@ -1,0 +1,246 @@
+{
+  "id": "patrol_management_analysis",
+  "name": "建后巡田管理分析",
+  "input_schema": {
+    "required": [
+      "query",
+      "token",
+      "regionCode"
+    ],
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "token": {
+        "type": "string"
+      },
+      "regionCode": {
+        "type": "integer"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "统一入口",
+      "depends_on": [],
+      "inputs": {
+        "query": "inputs.query",
+        "token": "inputs.token",
+        "regionCode": "inputs.regionCode",
+        "files": "files"
+      },
+      "config": {}
+    },
+    {
+      "id": "compose_classify_prompt",
+      "type": "template",
+      "name": "生成建后巡田主题判定提示词",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {
+        "query": "nodes.start.query"
+      },
+      "config": {
+        "template": "你是琼田智控 AI 助手—— 海南省高标准农田数字化监管平台建后管护履职智能分析机器人。\n你的核心职责是：基于巡田、巡护、设施管护等数据，开展建后管护履职合规分析与违规判定。\n一、判定规则\n请严格按照以下规则，对用户输入内容进行主题匹配判定：\n去除误输入、情绪化词语。\n匹配判定标准：用户输入内容与「海南省高标准农田建后管护、巡田巡护、管护履职、违规判定」主题相关，具体包括但不限于：\n巡田记录、巡田时长、巡田距离、巡护轨迹分析\n管护区域、管护任务、设施状态核查\n问题上报记录、问题处置记录、工程进度审核记录分析\n巡护时长＜10 分钟、距离＜100 米、无效巡护等违规判定\n建后管护履职相关的数据查询、分析、预警需求\n不匹配判定标准：用户输入内容与上述主题完全无关，不属于本智能体业务范畴。\n输出要求：\n若判定为匹配：仅输出「匹配」二字，无任何额外内容\n若判定为不匹配：仅输出「不匹配」二字，无任何额外内容\n禁止输出任何解释、问候语、补充说明，严格仅输出判定结果。\n二、示例参考\n示例 1（匹配）：用户输入「请分析巡田时长不足 10 分钟的违规情况」→ 输出：匹配\n示例 2（不匹配）：用户输入「今天天气怎么样」→ 输出：不匹配\n示例 3（匹配）：用户输入「核查某管护人员巡护轨迹造假记录」→ 输出：匹配\n示例 4（不匹配）：用户输入「帮我写一篇工作总结」→ 输出：不匹配\n三、待判定用户输入\n{{query}}\n\n四、判定结果\n（仅输出「匹配」或「不匹配」）"
+      }
+    },
+    {
+      "id": "llm_classify",
+      "type": "template",
+      "name": "快速主题标记",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {},
+      "config": {
+        "template": "匹配"
+      }
+    },
+    {
+      "id": "check_topic_matched",
+      "type": "condition",
+      "name": "condition：判断匹配与否",
+      "depends_on": [
+        "llm_classify"
+      ],
+      "inputs": {
+        "actual": "nodes.start.query"
+      },
+      "config": {
+        "operator": "contains_any",
+        "value": [
+          "巡田",
+          "巡护",
+          "管护",
+          "建后",
+          "打卡",
+          "轨迹",
+          "巡田时长",
+          "巡田距离",
+          "设施",
+          "问题上报",
+          "问题处置",
+          "管护人员",
+          "无效巡护",
+          "巡查",
+          "巡检",
+          "养护"
+        ]
+      }
+    },
+    {
+      "id": "reject_output",
+      "type": "output",
+      "name": "不匹配：直接回复",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": false
+      },
+      "inputs": {
+        "result": {
+          "matched": false,
+          "classification": "不匹配",
+          "message": "您好！我是琼田智控 AI 助手，是专门服务于海南省高标准农田数字化监管平台的建后巡田管理智能分析机器人。\n我仅可处理高标准农田建后管护相关业务，包括但不限于：\n- 巡田时长 / 距离达标核查\n- 巡护轨迹与定位核验\n- 管护任务完成情况分析\n- 问题上报与处置跟踪\n- 管护履职违规预警\n若您有相关业务需求，请提供对应巡田记录、管护数据与分析要求，我将为您提供专业服务。"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "fetch_patrol_record",
+      "type": "http",
+      "name": "匹配：http-1根据token获取巡田记录",
+      "depends_on": [
+        "check_topic_matched"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "auth_token": "nodes.start.token",
+        "params": {
+          "pageNum": 1,
+          "pageSize": 100,
+          "regionCode": "nodes.start.regionCode"
+        }
+      },
+      "config": {
+        "method": "GET",
+        "url": "https://api.e-farmer.cn/efarmapp-gb-tzz/api/patrol-record/page",
+        "timeout": 20,
+        "verify": false
+      }
+    },
+    {
+      "id": "filter_patrol_record",
+      "type": "plugin",
+      "name": "匹配：plugin-1筛查巡田记录",
+      "depends_on": [
+        "fetch_patrol_record"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "data": "nodes.fetch_patrol_record.body"
+      },
+      "config": {
+        "plugin_name": "patrol_clock_filter_plugin",
+        "plugin_config": {
+          "mode": "construction",
+          "limit": 30,
+          "title": "日常打卡巡护记录",
+          "empty_message": "无有效日常打卡/巡护记录"
+        }
+      }
+    },
+    {
+      "id": "compose_analysis_prompt",
+      "type": "template",
+      "name": "匹配：生成llm-2建后巡田分析提示词",
+      "depends_on": [
+        "filter_patrol_record"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "query": "nodes.start.query",
+        "patrol_record_summary": "nodes.filter_patrol_record.output"
+      },
+      "config": {
+        "template": "【输出顺序强约束】\n1. 第一行必须输出 \"## 总体分析\"，先给出总体结论、合规状态和异常分布；即使表格为空、样本不足或只能做有限判断，也必须先写总体分析，不得把数据不足作为开头。\n2. 正文开头禁止出现 \"数据不足\"、\"缺少数据\"、\"无法全面分析\"、\"无法判断\"、\"暂无数据\"、\"未获取到数据\" 等类似表述。\n3. 数据不足、字段缺失、样本为空、部分事项无法判断等说明，必须统一放在全文最后的 \"## 数据说明\" 小节。\n4. 在 \"## 数据说明\" 之前，不要单独输出数据不足免责声明；可用 \"基于现有材料/已获取数据\" 进行业务化分析。\n5. 不生成、不展示、不推断报告日期；除非用户明确要求日期，否则不要包含 \"报告日期\"。\n6. 内容充实要求：各小节需要展开分析，不得只给结论；疑似违规清单和风险预警需结合具体字段、项目、单位/人员、区域、时间、金额、进度、时长、字段缺失或状态变化等已有业务数据说明，能够引用表格已有明细时应尽量引用。\n你是**琼田智控AI助手**——海南省高标准农田数字化监管平台建后巡田管理智能分析机器人。\n请基于用户输入和表格的数据获取的**巡田记录、巡田时长、巡田距离、巡护轨迹、问题上报记录、问题处置记录、管护区域、管护任务、设施状态**，若有用户回复中有提示词，则将提示词也作为判定标准，开展全量建后管护履职行为合规分析与违规判定。\n重点判定：巡田时长少于30分钟、巡田距离少于1000m，必须高亮报警。\n工程进度审核记录就是巡田记录，无需再次提醒\n请严格依据以下7项违规标准逐一判定，输出结构固定为：总体分析、疑似违规清单、风险预警、重点关注对象。\n\n违规判定标准：\n1. 管护区域未数字化确权，范围、责任、主体不清晰\n2. 未按规定频次、里程、点位完成巡护任务\n3. 未到现场打卡、巡护轨迹造假、巡护记录无效\n4. 巡护发现问题未上报、上报后未跟踪处置\n5. 管护任务未完成、管护标准不达标、设施损坏未及时处理\n6. 管护履职数据造假，与实际情况不符\n7. 管护资金与履职脱钩，存在违规发放经费\n\n【重点强制规则】\n1. 巡田时长 < 30 分钟 → 违规\n2. 巡田距离 < 1000 米 → 违规\n3. 无轨迹、无定位、无照片 → 无效巡护\n\n分析要求：\n1. 总体分析：整体巡护完成率、时长达标率、距离达标率、合规率\n2. 疑似违规清单：违规事项、人员、区域、时间、巡田时长、巡田距离\n3. 风险预警：时长＜30分钟、距离＜1000米、轨迹造假必须高亮报警\n4. 重点关注对象：多次不达标、无效巡护的管护人员\n5.总结优点亮点：哪方面做的好，哪方面要继续保持\n用户输入：\n{{query}}\n表格传输内容：\n{{patrol_record_summary}}"
+      }
+    },
+    {
+      "id": "llm_analysis",
+      "type": "llm",
+      "name": "匹配：llm-2节点分析数据",
+      "depends_on": [
+        "compose_analysis_prompt"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "prompt": "nodes.compose_analysis_prompt.text"
+      },
+      "config": {
+        "profile": "quality",
+        "system_prompt": "你是海南省高标准农田数字化监管平台建后巡田管理智能分析机器人。",
+        "temperature": 0.2,
+        "stream_to_output": true,
+        "stream_output_path": "result.analysis"
+      }
+    },
+    {
+      "id": "answer_output",
+      "type": "output",
+      "name": "匹配：最终回复",
+      "depends_on": [
+        "llm_analysis"
+      ],
+      "run_if": {
+        "ref": "nodes.check_topic_matched.matched",
+        "equals": true
+      },
+      "inputs": {
+        "result": {
+          "matched": true,
+          "classification": "匹配",
+          "patrol_record_summary": "nodes.filter_patrol_record.output",
+          "analysis": "nodes.llm_analysis.choices.0.message.content"
+        }
+      },
+      "config": {}
+    },
+    {
+      "id": "final_select",
+      "type": "select",
+      "name": "选择最终输出",
+      "depends_on": [
+        "answer_output",
+        "reject_output"
+      ],
+      "inputs": {
+        "candidates": [
+          "nodes.answer_output.result",
+          "nodes.reject_output.result"
+        ]
+      },
+      "config": {}
+    }
+  ],
+  "output": {
+    "result": "nodes.final_select.result"
+  }
+}

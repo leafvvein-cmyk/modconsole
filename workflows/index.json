@@ -1,0 +1,88 @@
+{
+  "items": [
+    {
+      "id": "customer_complaint_analysis",
+      "name": "客户投诉分析",
+      "domain": "customer_service",
+      "path": "customer_service/customer_complaint_analysis.json",
+      "description": "分析客户投诉优先级、问题类型、是否建议派单和处理部门"
+    },
+    {
+      "id": "gaobiao_mod",
+      "name": "高标招投标分析",
+      "domain": "gaobiao",
+      "path": "gaobiao/gaobiao_mod.json",
+      "description": "高标准农田招投标合规分析与风险预警"
+    },
+    {
+      "id": "construction_progress_supervision",
+      "name": "施工进度监督",
+      "domain": "gaobiao",
+      "path": "gaobiao/construction_progress_supervision.json",
+      "description": "施工进度上报、打卡、节点核验和风险分析"
+    },
+    {
+      "id": "supervision_duty_analysis",
+      "name": "监理履职分析",
+      "domain": "gaobiao",
+      "path": "gaobiao/supervision_duty_analysis.json",
+      "description": "监理打卡时长、履职合规和违规风险分析"
+    },
+    {
+      "id": "patrol_management_analysis",
+      "name": "建后管护分析",
+      "domain": "gaobiao",
+      "path": "gaobiao/patrol_management_analysis.json",
+      "description": "建后管护履职合规和违规风险分析"
+    },
+    {
+      "id": "time_node_management_analysis",
+      "name": "时间节点管理分析",
+      "domain": "gaobiao",
+      "path": "gaobiao/time_node_management_analysis.json",
+      "description": "时间节点顺序、超期、预警和流程逻辑分析"
+    },
+    {
+      "id": "funds_management_analysis",
+      "name": "资金管理分析",
+      "domain": "gaobiao",
+      "path": "gaobiao/funds_management_analysis.json",
+      "description": "资金管理环节合规性分析、违规判定与风险预警"
+    },
+    {
+      "id": "survey_design_analysis",
+      "name": "勘测设计分析",
+      "domain": "gaobiao",
+      "path": "gaobiao/survey_design_analysis.json",
+      "description": "勘测设计管理环节资料完整性、时间逻辑和履职风险分析"
+    },
+    {
+      "id": "navigation_assistant",
+      "name": "导航助手",
+      "domain": "gaobiao",
+      "path": "gaobiao/navigation_assistant.json",
+      "description": "识别页面导航意图并返回候选页面"
+    },
+    {
+      "id": "file_warning_from_api",
+      "name": "文件预警分析(API取多文件地址)",
+      "domain": "gaobiao",
+      "path": "gaobiao/file_warning_from_api.json",
+      "description": "先调用业务API获取多个文件URL，再批量下载、批量解析并交给知识库完成综合文件预警分析"
+    },
+    {
+      "id": "file_warning_submit",
+      "name": "文件预警提交异步任务",
+      "domain": "gaobiao",
+      "path": "gaobiao/file_warning_submit.json",
+      "description": "接收文件URL列表，完成下载、解析、注册后异步提交知识库分析任务并返回 job_id"
+    },
+    {
+      "id": "file_warning_job_status",
+      "name": "文件预警查询异步结果",
+      "domain": "gaobiao",
+      "path": "gaobiao/file_warning_job_status.json",
+      "description": "根据 job_id 查询文件预警异步分析任务状态和结果"
+    }
+  ]
+}

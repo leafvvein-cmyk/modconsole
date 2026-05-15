@@ -1,0 +1,85 @@
+{
+  "id": "simple_template_echo_workflow",
+  "name": "简单大模型问答工作流",
+  "input_schema": {
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "用户输入内容"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "开始",
+      "depends_on": [],
+      "inputs": {
+        "query": "inputs.query",
+        "files": "files"
+      },
+      "config": {}
+    },
+    {
+      "id": "compose_prompt",
+      "type": "template",
+      "name": "生成通用问答提示词",
+      "depends_on": [
+        "start"
+      ],
+      "inputs": {
+        "query": "nodes.start.query"
+      },
+      "config": {
+        "template": "请直接回答用户的问题，回答要清晰、自然、宽泛一些，不要只给固定格式。如果问题缺少必要背景，可以基于常识给出合理说明，并指出需要补充的信息。\n\n用户问题：{{query}}"
+      }
+    },
+    {
+      "id": "llm_answer",
+      "type": "llm",
+      "name": "大模型回答",
+      "depends_on": [
+        "compose_prompt"
+      ],
+      "inputs": {
+        "prompt": "nodes.compose_prompt.text"
+      },
+      "config": {
+        "system_prompt": "你是一个通用问答助手，请根据用户问题直接作答，表达准确、简洁、可读。",
+        "temperature": 0.4,
+        "stream": true,
+        "fallback_to_mock": true
+      }
+    },
+    {
+      "id": "final_output",
+      "type": "output",
+      "name": "输出",
+      "depends_on": [
+        "llm_answer"
+      ],
+      "inputs": {
+        "result": {
+          "answer": "nodes.llm_answer.choices.0.message.content",
+          "original_query": "nodes.start.query"
+        }
+      },
+      "config": {
+        "stream_keys": [
+          "answer"
+        ]
+      }
+    }
+  ],
+  "output": {
+    "answer": "nodes.final_output.result.answer",
+    "original_query": "nodes.final_output.result.original_query"
+  },
+  "stream": {
+    "mode": "output_only"
+  }
+}

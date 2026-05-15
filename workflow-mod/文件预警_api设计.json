@@ -1,0 +1,104 @@
+{
+  "api_name": "文件预警-附件列表接口",
+  "purpose": "按业务对象返回需要参与综合分析的多个文件下载地址，供 mod 工作流批量下载、批量解析并统一做知识库预警分析。",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/file-warning/files",
+    "headers": {
+      "Authorization": "Bearer {token}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "biz_id": "string",
+      "biz_type": "string"
+    },
+    "body_fields": [
+      {
+        "name": "biz_id",
+        "type": "string",
+        "required": true,
+        "description": "业务主键，例如项目ID、任务ID、流程ID。"
+      },
+      {
+        "name": "biz_type",
+        "type": "string",
+        "required": true,
+        "description": "业务类型，例如 project、task、warning。"
+      }
+    ]
+  },
+  "response": {
+    "content_type": "application/json",
+    "json_path_required_by_workflow": "data.files",
+    "body": {
+      "code": 0,
+      "message": "success",
+      "data": {
+        "files": [
+          {
+            "file_id": "f001",
+            "file_name": "立项批复.pdf",
+            "url": "https://file.example.com/static/xxx.pdf"
+          },
+          {
+            "file_id": "f002",
+            "file_name": "实施方案.pdf",
+            "url": "https://file.example.com/static/yyy.pdf"
+          }
+        ]
+      }
+    },
+    "body_fields": [
+      {
+        "name": "code",
+        "type": "integer",
+        "required": true,
+        "description": "接口状态码，成功建议固定为 0。"
+      },
+      {
+        "name": "message",
+        "type": "string",
+        "required": true,
+        "description": "接口说明信息。"
+      },
+      {
+        "name": "data.files",
+        "type": "array<object>",
+        "required": true,
+        "description": "参与综合分析的附件列表。工作流会按这个数组批量下载和解析。"
+      },
+      {
+        "name": "data.files[].file_id",
+        "type": "string",
+        "required": false,
+        "description": "文件唯一标识。建议保留，便于后续排查和追踪。"
+      },
+      {
+        "name": "data.files[].file_name",
+        "type": "string",
+        "required": true,
+        "description": "文件名称，用于落盘和展示。"
+      },
+      {
+        "name": "data.files[].url",
+        "type": "string",
+        "required": true,
+        "description": "文件可直连下载地址。"
+      }
+    ]
+  },
+  "workflow_mapping": {
+    "file_api_url": "工作流输入，指向本接口地址",
+    "request_method": "POST",
+    "token": "透传到 Authorization Bearer token",
+    "request_body.biz_id": "业务主键",
+    "request_body.biz_type": "业务类型",
+    "fetch_file_url.body.data.files": "工作流从这里读取文件数组"
+  },
+  "constraints": [
+    "必须返回 data.files 数组，哪怕只有一个文件也要放在数组里。",
+    "url 必须可直接下载，且在工作流执行期间不能很快过期。",
+    "file_name 建议保留真实文件名和扩展名。",
+    "如果无文件，建议返回 data.files = []，不要返回 null。"
+  ]
+}

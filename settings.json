@@ -1,0 +1,11 @@
+﻿{
+  "llm": {
+    "api_key": "",
+    "api_url": "https://open.cherryin.ai/v1/chat/message",
+    "base_url": "https://open.cherryin.ai/v1",
+    "model": "agent/minimax-m2.5",
+    "timeout": 60,
+    "temperature": 0.2,
+    "fallback_to_mock": false
+  }
+}
